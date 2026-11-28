@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\MoadianYar\Services;
+namespace Modules\MoadianYarPlus\Services;
 
 /**
  * خطای پیکربندی مودیان — کلید/گواهی/clientId ناقص یا نامعتبر.

@@ -3,7 +3,7 @@
 @section('title', 'صدور دستی صورتحساب')
 
 @push('styles')
-    <link rel="stylesheet" href="{{ module_asset('MoadianYar', 'css/my-admin.css') }}?v=1.2.0">
+    <link rel="stylesheet" href="{{ module_asset('MoadianYarPlus', 'css/my-admin.css') }}?v=1.2.0">
 @endpush
 
 @section('content')

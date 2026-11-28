@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\MoadianYar\Support;
+namespace Modules\MoadianYarPlus\Support;
 
 use Carbon\CarbonInterface;
 use DateTimeInterface;

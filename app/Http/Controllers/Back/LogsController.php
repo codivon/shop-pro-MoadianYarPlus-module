@@ -1,10 +1,10 @@
 <?php
 
-namespace Modules\MoadianYar\Http\Controllers\Back;
+namespace Modules\MoadianYarPlus\Http\Controllers\Back;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use Modules\MoadianYar\Models\MoadianLog;
+use Modules\MoadianYarPlus\Models\MoadianLog;
 
 class LogsController extends Controller
 {
@@ -32,8 +32,8 @@ class LogsController extends Controller
             ->when($request->filled('level'), fn ($q) => $q->where('level', $request->input('level')))
             // فیلتر بازهٔ تاریخ شمسی (فاز ۲) — فقط j_to هم پذیرفته می‌شود
             ->when($request->filled('j_from') || $request->filled('j_to'), function ($q) use ($request) {
-                $from = \Modules\MoadianYar\Support\JalaliDate::parseJalali((string) $request->input('j_from'));
-                $to = \Modules\MoadianYar\Support\JalaliDate::parseJalali((string) $request->input('j_to'));
+                $from = \Modules\MoadianYarPlus\Support\JalaliDate::parseJalali((string) $request->input('j_from'));
+                $to = \Modules\MoadianYarPlus\Support\JalaliDate::parseJalali((string) $request->input('j_to'));
 
                 if ($from === null && $to !== null) {
                     $from = $to;
@@ -44,7 +44,7 @@ class LogsController extends Controller
                         $to = $from;
                     }
 
-                    $bounds = \Modules\MoadianYar\Support\JalaliDate::jalaliRangeBounds($from[0], $from[1], $from[2], $to[0], $to[1], $to[2]);
+                    $bounds = \Modules\MoadianYarPlus\Support\JalaliDate::jalaliRangeBounds($from[0], $from[1], $from[2], $to[0], $to[1], $to[2]);
 
                     if ($bounds !== null) {
                         $q->whereBetween('created_at', [$bounds['start'], $bounds['end']]);
@@ -55,7 +55,7 @@ class LogsController extends Controller
             ->paginate(50)
             ->withQueryString();
 
-        return view('moadianyar::back.logs.index', [
+        return view('moadianyarplus::back.logs.index', [
             'logs'         => $logs,
             'actionFilter' => $actionFilter,
             'levelFilter'  => $levelFilter,

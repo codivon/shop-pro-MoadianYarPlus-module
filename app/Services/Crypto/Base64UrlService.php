@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\MoadianYar\Services\Crypto;
+namespace Modules\MoadianYarPlus\Services\Crypto;
 
 /**
  * کدگذاری Base64-URL (بدون padding) — اجزای JWS/JWE مطابق RFC 4648 §5.

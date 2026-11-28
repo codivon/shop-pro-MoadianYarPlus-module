@@ -1,10 +1,10 @@
 <?php
 
-namespace Modules\MoadianYar\Listeners;
+namespace Modules\MoadianYarPlus\Listeners;
 
 use App\Events\OrderPaid;
-use Modules\MoadianYar\Models\MoadianSetting;
-use Modules\MoadianYar\Services\InvoiceService;
+use Modules\MoadianYarPlus\Models\MoadianSetting;
+use Modules\MoadianYarPlus\Services\InvoiceService;
 
 /**
  * ساخت پیش‌نویس صورتحساب مودیان با پرداخت سفارش.
@@ -21,7 +21,7 @@ class CreateDraftOnOrderPaid
     public function handle(OrderPaid $event): void
     {
         try {
-            if (! MoadianSetting::enabled('moadian_enabled')) {
+            if (! MoadianSetting::enabled('moadian_yar_plus_enabled')) {
                 return;
             }
 
@@ -32,7 +32,7 @@ class CreateDraftOnOrderPaid
             app(InvoiceService::class)->createDraftForOrder($event->order);
         } catch (\Throwable $e) {
             // هیچ استثنایی به فلوی سفارش نشت نمی‌کند
-            \Illuminate\Support\Facades\Log::warning('MoadianYar: ساخت پیش‌نویس صورتحساب ناموفق: '.$e->getMessage());
+            \Illuminate\Support\Facades\Log::warning('MoadianYarPlus: ساخت پیش‌نویس صورتحساب ناموفق: '.$e->getMessage());
         }
     }
 }

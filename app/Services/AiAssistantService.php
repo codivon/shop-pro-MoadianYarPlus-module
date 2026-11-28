@@ -1,11 +1,11 @@
 <?php
 
-namespace Modules\MoadianYar\Services;
+namespace Modules\MoadianYarPlus\Services;
 
 use Illuminate\Support\Facades\Log;
-use Modules\MoadianYar\Models\MoadianLog;
-use Modules\MoadianYar\Models\MoadianSetting;
-use Modules\MoadianYar\Support\JalaliDate;
+use Modules\MoadianYarPlus\Models\MoadianLog;
+use Modules\MoadianYarPlus\Models\MoadianSetting;
+use Modules\MoadianYarPlus\Support\JalaliDate;
 
 /**
  * دستیار هوش مصنوعی مودیان‌یار — خودکارسازی کارهای هوشمند.
@@ -243,7 +243,7 @@ class AiAssistantService
 
             return $content !== '' ? $content : null;
         } catch (\Throwable $e) {
-            Log::warning('MoadianYar AI: '.$e->getMessage());
+            Log::warning('MoadianYarPlus AI: '.$e->getMessage());
 
             return null;
         }

@@ -1,16 +1,16 @@
 @extends(\App\Support\ActivePanel::layoutToExtend())
 
 @php
-    use Modules\MoadianYar\Support\JalaliDate;
-    use Modules\MoadianYar\Models\MoadianInvoice;
+    use Modules\MoadianYarPlus\Support\JalaliDate;
+    use Modules\MoadianYarPlus\Models\MoadianInvoice;
 @endphp
 
 @section('title', 'گزارش مالیاتی شمسی')
 
 @push('styles')
-    <link rel="stylesheet" href="{{ module_asset('MoadianYar', 'css/my-admin.css') }}?v=1.1.0">
-    <link rel="stylesheet" href="{{ module_asset('MoadianYar', 'css/vendor/persian-datepicker.min.css') }}?v=1.2.0">
-    <link rel="stylesheet" href="{{ module_asset('MoadianYar', 'css/my-datepicker.css') }}?v=1.1.0">
+    <link rel="stylesheet" href="{{ module_asset('MoadianYarPlus', 'css/my-admin.css') }}?v=1.1.0">
+    <link rel="stylesheet" href="{{ module_asset('MoadianYarPlus', 'css/vendor/persian-datepicker.min.css') }}?v=1.2.0">
+    <link rel="stylesheet" href="{{ module_asset('MoadianYarPlus', 'css/my-datepicker.css') }}?v=1.1.0">
 @endpush
 
 @section('content')
@@ -223,8 +223,8 @@
 @endsection
 
 @push('scripts')
-    <script src="{{ module_asset('MoadianYar', 'js/vendor/jquery.min.js') }}?v=3.7.1"></script>
-    <script src="{{ module_asset('MoadianYar', 'js/vendor/persian-date.min.js') }}?v=1.1.0"></script>
-    <script src="{{ module_asset('MoadianYar', 'js/vendor/persian-datepicker.min.js') }}?v=1.2.0"></script>
-    <script src="{{ module_asset('MoadianYar', 'js/my-pickers.js') }}?v=1.1.0"></script>
+    <script src="{{ module_asset('MoadianYarPlus', 'js/vendor/jquery.min.js') }}?v=3.7.1"></script>
+    <script src="{{ module_asset('MoadianYarPlus', 'js/vendor/persian-date.min.js') }}?v=1.1.0"></script>
+    <script src="{{ module_asset('MoadianYarPlus', 'js/vendor/persian-datepicker.min.js') }}?v=1.2.0"></script>
+    <script src="{{ module_asset('MoadianYarPlus', 'js/my-pickers.js') }}?v=1.1.0"></script>
 @endpush

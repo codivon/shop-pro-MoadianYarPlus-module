@@ -64,9 +64,9 @@
 <body>
 
 @php
-    use Modules\MoadianYar\Support\JalaliDate;
-    use Modules\MoadianYar\Models\MoadianInvoice;
-    use Modules\MoadianYar\Models\MoadianSetting;
+    use Modules\MoadianYarPlus\Support\JalaliDate;
+    use Modules\MoadianYarPlus\Models\MoadianInvoice;
+    use Modules\MoadianYarPlus\Models\MoadianSetting;
 
     // فروشنده — از تنظیمات پکیج
     $mySellerTins = (string) MoadianSetting::get('seller_tins', '');

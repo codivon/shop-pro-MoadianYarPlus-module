@@ -1,11 +1,11 @@
 <?php
 
-namespace Modules\MoadianYar\Services;
+namespace Modules\MoadianYarPlus\Services;
 
 use App\Models\Order;
-use Modules\MoadianYar\Models\MoadianGoods;
-use Modules\MoadianYar\Models\MoadianProductMapping;
-use Modules\MoadianYar\Models\MoadianSetting;
+use Modules\MoadianYarPlus\Models\MoadianGoods;
+use Modules\MoadianYarPlus\Models\MoadianProductMapping;
+use Modules\MoadianYarPlus\Models\MoadianSetting;
 
 /**
  * نگاشت سفارش فروشگاه → ساختار رسمی صورتحساب الکترونیکی (header/body/payments).

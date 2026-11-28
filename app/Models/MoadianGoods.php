@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\MoadianYar\Models;
+namespace Modules\MoadianYarPlus\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 class MoadianGoods extends Model
 {
-    protected $table = 'moadian_goods';
+    protected $table = 'moadian_yar_plus_goods';
 
     protected $guarded = ['id'];
 

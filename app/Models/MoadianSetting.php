@@ -1,19 +1,19 @@
 <?php
 
-namespace Modules\MoadianYar\Models;
+namespace Modules\MoadianYarPlus\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
 /**
  * تنظیمات پکیج مودیان‌یار پلاس (key-value).
  *
- * زنجیرهٔ خواندن: DB → config('moadian-yar.defaults.KEY') → مقدار پیش‌فرض
+ * زنجیرهٔ خواندن: DB → config('moadian-yar-plus.defaults.KEY') → مقدار پیش‌فرض
  * پارامتر. حتی قبل از اجرای migrations، پکیج با مقادیر منطقی کار می‌کند
  * (الگوی AccountingSetting پکیج حسابداری).
  */
 class MoadianSetting extends Model
 {
-    protected $table = 'moadian_settings';
+    protected $table = 'moadian_yar_plus_settings';
 
     protected $guarded = ['id'];
 
@@ -31,7 +31,7 @@ class MoadianSetting extends Model
         } catch (\Throwable $e) {
             // جدول هنوز migrate نشده — fallback به config
             return static::$cache[$key] = (string) config(
-                "moadian-yar.defaults.{$key}",
+                "moadian-yar-plus.defaults.{$key}",
                 $default ?? ''
             );
         }
@@ -40,7 +40,7 @@ class MoadianSetting extends Model
             return static::$cache[$key] = (string) $row->value;
         }
 
-        $configDefault = config("moadian-yar.defaults.{$key}");
+        $configDefault = config("moadian-yar-plus.defaults.{$key}");
 
         return static::$cache[$key] = (string) ($configDefault ?? $default ?? '');
     }

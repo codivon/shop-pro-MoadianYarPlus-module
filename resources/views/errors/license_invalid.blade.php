@@ -218,7 +218,7 @@ h1{font-size:23px;font-weight:800;line-height:1.8;margin:0 0 12px;color:#f6f8fc}
         @if(!empty($grace_until))
             <div class="grace">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 1.8"/></svg>
-                <span>آخرین مهلت موقت اتصال به سرور بازار: <b>{{ \Modules\MoadianYar\Support\JalaliDate::format($grace_until) }}</b></span>
+                <span>آخرین مهلت موقت اتصال به سرور بازار: <b>{{ \Modules\MoadianYarPlus\Support\JalaliDate::format($grace_until) }}</b></span>
             </div>
         @endif
 
@@ -234,7 +234,7 @@ h1{font-size:23px;font-weight:800;line-height:1.8;margin:0 0 12px;color:#f6f8fc}
         <span class="sep"></span>
         <a href="{{ $renew_url ?? '#' }}" target="_blank" rel="noopener">بازار پکیج‌ها</a>
         <span class="sep"></span>
-        <span class="slug">moadian-yar</span>
+        <span class="slug">moadian-yar-plus</span>
     </p>
 </main>
 </body>

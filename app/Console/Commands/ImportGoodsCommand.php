@@ -1,18 +1,18 @@
 <?php
 
-namespace Modules\MoadianYar\Console\Commands;
+namespace Modules\MoadianYarPlus\Console\Commands;
 
 use Illuminate\Console\Command;
-use Modules\MoadianYar\Services\GoodsMapperService;
+use Modules\MoadianYarPlus\Services\GoodsMapperService;
 
 /**
  * ایمپورت فایل رسمی شناسه کالا و خدمات (StuffIDs.xml از stuffid.tax.gov.ir).
  *
- * مثال: php artisan moadian:import-goods /path/to/StuffIDs.xml
+ * مثال: php artisan moadian-yar-plus:import-goods /path/to/StuffIDs.xml
  */
 class ImportGoodsCommand extends Command
 {
-    protected $signature = 'moadian:import-goods {path : مسیر فایل XML رسمی شناسه کالا و خدمات}';
+    protected $signature = 'moadian-yar-plus:import-goods {path : مسیر فایل XML رسمی شناسه کالا و خدمات}';
 
     protected $description = 'مودیان‌یار: ایمپورت فهرست رسمی شناسه کالا و خدمات سامانه مودیان از فایل XML';
 

@@ -1,13 +1,13 @@
 <?php
 
-namespace Modules\MoadianYar\Services;
+namespace Modules\MoadianYarPlus\Services;
 
 use App\Models\Order;
-use Modules\MoadianYar\Models\MoadianInvoice;
-use Modules\MoadianYar\Models\MoadianInvoiceItem;
-use Modules\MoadianYar\Models\MoadianLog;
-use Modules\MoadianYar\Models\MoadianSetting;
-use Modules\MoadianYar\Support\JalaliDate;
+use Modules\MoadianYarPlus\Models\MoadianInvoice;
+use Modules\MoadianYarPlus\Models\MoadianInvoiceItem;
+use Modules\MoadianYarPlus\Models\MoadianLog;
+use Modules\MoadianYarPlus\Models\MoadianSetting;
+use Modules\MoadianYarPlus\Support\JalaliDate;
 
 /**
  * موتور اصلی مودیان‌یار — چرخهٔ کامل صورتحساب الکترونیکی.
@@ -37,7 +37,7 @@ class InvoiceService
     public function createDraftForOrder(Order $order): array
     {
         try {
-            if (! MoadianSetting::enabled('moadian_enabled')) {
+            if (! MoadianSetting::enabled('moadian_yar_plus_enabled')) {
                 return ['ok' => false, 'message' => 'پکیج مودیان‌یار غیرفعال است.'];
             }
 
@@ -94,7 +94,7 @@ class InvoiceService
 
             foreach ($mapped['body'] as $line) {
                 MoadianInvoiceItem::query()->create([
-                    'moadian_invoice_id' => $invoice->id,
+                    'moadian_yar_plus_invoice_id' => $invoice->id,
                     'sstid' => (string) $line['sstid'],
                     'sstt' => (string) $line['sstt'],
                     'am' => (float) $line['am'],
@@ -147,7 +147,7 @@ class InvoiceService
     public function createManualDraft(array $input): array
     {
         try {
-            if (! MoadianSetting::enabled('moadian_enabled')) {
+            if (! MoadianSetting::enabled('moadian_yar_plus_enabled')) {
                 return ['ok' => false, 'message' => 'پکیج مودیان‌یار غیرفعال است.'];
             }
 
@@ -1033,7 +1033,7 @@ class InvoiceService
     {
         foreach ($body as $line) {
             MoadianInvoiceItem::query()->create([
-                'moadian_invoice_id' => $invoice->id,
+                'moadian_yar_plus_invoice_id' => $invoice->id,
                 'sstid' => (string) $line['sstid'],
                 'sstt' => (string) $line['sstt'],
                 'am' => (float) $line['am'],
@@ -1073,12 +1073,12 @@ class InvoiceService
 
         // taxid یک‌بار برای همیشه (0300101: تکراری رد می‌شود)
         if ($invoice->taxid === null || $invoice->taxid === '') {
-            $invoice->taxid = \Modules\MoadianYar\Services\Crypto\TaxIdService::generate(
+            $invoice->taxid = \Modules\MoadianYarPlus\Services\Crypto\TaxIdService::generate(
                 $issuedAt,
                 (int) $invoice->id,
                 (string) MoadianSetting::get('fiscal_memory_id')
             );
-            $invoice->inno = \Modules\MoadianYar\Services\Crypto\TaxIdService::invoiceNumber((int) $invoice->id);
+            $invoice->inno = \Modules\MoadianYarPlus\Services\Crypto\TaxIdService::invoiceNumber((int) $invoice->id);
             $invoice->save();
         }
 

@@ -42,7 +42,7 @@
     function init() {
         if (!$ || !$.fn || !$.fn.persianDatepicker) {
             if (window.console) {
-                window.console.warn('[moadianyar] persian-datepicker لود نشده — ورودی‌های تاریخ به‌صورت متن ساده کار می‌کنند.');
+                window.console.warn('[moadianyarplus] persian-datepicker لود نشده — ورودی‌های تاریخ به‌صورت متن ساده کار می‌کنند.');
             }
 
             return;

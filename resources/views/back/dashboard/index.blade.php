@@ -1,13 +1,13 @@
 @extends(\App\Support\ActivePanel::layoutToExtend())
 
 @php
-    use Modules\MoadianYar\Support\JalaliDate;
+    use Modules\MoadianYarPlus\Support\JalaliDate;
 @endphp
 
 @section('title', 'داشبورد مودیان‌یار پلاس')
 
 @push('styles')
-    <link rel="stylesheet" href="{{ module_asset('MoadianYar', 'css/my-admin.css') }}?v=1.1.0">
+    <link rel="stylesheet" href="{{ module_asset('MoadianYarPlus', 'css/my-admin.css') }}?v=1.1.0">
 @endpush
 
 @section('content')

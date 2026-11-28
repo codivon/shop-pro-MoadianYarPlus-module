@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\MoadianYar\Models;
+namespace Modules\MoadianYarPlus\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 class MoadianLog extends Model
 {
-    protected $table = 'moadian_logs';
+    protected $table = 'moadian_yar_plus_logs';
 
     protected $guarded = ['id'];
 
@@ -45,7 +45,7 @@ class MoadianLog extends Model
                 'action' => mb_substr($action, 0, 30),
                 'level' => in_array($level, self::LEVELS, true) ? $level : 'info',
                 'environment' => MoadianSetting::environment(),
-                'moadian_invoice_id' => $invoiceId,
+                'moadian_yar_plus_invoice_id' => $invoiceId,
                 'order_id' => $orderId,
                 'message' => mb_substr($message, 0, 1000),
                 'context' => $context,

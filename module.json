@@ -1,6 +1,6 @@
 {
-    "name": "MoadianYar",
-    "alias": "moadian-yar",
+    "name": "MoadianYarPlus",
+    "alias": "moadian-yar-plus",
     "description": "پکیج «مودیان‌یار پلاس»: صدور و ارسال خودکار صورتحساب الکترونیکی به سامانه مودیان سازمان امور مالیاتی (tp.tax.gov.ir) — پروتکل نسخه ۲ با گواهی امضای دیجیتال (JWS RS256 + JWE RSA-OAEP-256/A256GCM) — صورتحساب اصلی/اصلاحی/ابطالی/برگشت از فروش — صدور دستی برای فروش حضوری — تولید شناسه منحصربه‌فرد مالیاتی با الگوریتم Verhoeff — اعتبارسنجی قواعد ریاضی دستورالعمل رسمی (قطع کردن نه گرد کردن) — ماپینگ شناسه کالا/خدمت با ایمپورت XML رسمی — نگاشت گروهی هوش مصنوعی — دستیار AI (پیشنهاد شناسه، توضیح خطا، تحلیل سلامت داشبورد) — ارسال دسته‌جمعی — استعلام و قطعیت‌سازی با کرون — مهلت ارسال با هشدار — هشدار انقضای گواهی امضا — نسخهٔ چاپی صورتحساب — گزارش شمسی مالیاتی با خروجی CSV — پل نرم به پکیج حسابداری — v1.2.0",
     "version": "1.2.0",
     "keywords": [
@@ -11,7 +11,7 @@
         "taxid",
         "intamedia",
         "tp.tax.gov.ir",
-        "moadian-yar",
+        "moadian-yar-plus",
         "مودیان",
         "مودیان‌یار",
         "صورتحساب الکترونیکی",
@@ -22,7 +22,7 @@
     "active": 1,
     "order": 0,
     "providers": [
-        "Modules\\MoadianYar\\Providers\\MoadianYarServiceProvider"
+        "Modules\\MoadianYarPlus\\Providers\\MoadianYarPlusServiceProvider"
     ],
     "aliases": {},
     "files": [],

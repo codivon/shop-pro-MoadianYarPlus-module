@@ -1,10 +1,10 @@
 <?php
 
-namespace Modules\MoadianYar\Console\Commands;
+namespace Modules\MoadianYarPlus\Console\Commands;
 
 use Illuminate\Console\Command;
-use Modules\MoadianYar\Models\MoadianSetting;
-use Modules\MoadianYar\Services\InquiryService;
+use Modules\MoadianYarPlus\Models\MoadianSetting;
+use Modules\MoadianYarPlus\Services\InquiryService;
 
 /**
  * استعلام وضعیت صورتحساب‌های در انتظار + صف ارسال خودکار.
@@ -15,16 +15,16 @@ use Modules\MoadianYar\Services\InquiryService;
  */
 class PollInquiriesCommand extends Command
 {
-    protected $signature = 'moadian:poll-inquiries {--force : اجرای بدون گارد فاصلهٔ زمانی}';
+    protected $signature = 'moadian-yar-plus:poll-inquiries {--force : اجرای بدون گارد فاصلهٔ زمانی}';
 
     protected $description = 'مودیان‌یار: استعلام وضعیت صورتحساب‌های در انتظار + ارسال صف (اگر ارسال خودکار فعال باشد)';
 
     /** آخرین اجرای موفق — کلید Cache با TTL فاصلهٔ تنظیم‌شده */
-    private const DUE_CACHE = 'moadian-yar.poll.due';
+    private const DUE_CACHE = 'moadian-yar-plus.poll.due';
 
     public function handle(InquiryService $service): int
     {
-        if (! MoadianSetting::enabled('moadian_enabled')) {
+        if (! MoadianSetting::enabled('moadian_yar_plus_enabled')) {
             $this->components->info('پکیج مودیان‌یار غیرفعال است.');
 
             return self::SUCCESS;

@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\MoadianYar\Models;
+namespace Modules\MoadianYarPlus\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class MoadianInvoiceItem extends Model
 {
-    protected $table = 'moadian_invoice_items';
+    protected $table = 'moadian_yar_plus_invoice_items';
 
     protected $guarded = ['id'];
 
@@ -23,6 +23,6 @@ class MoadianInvoiceItem extends Model
 
     public function invoice(): BelongsTo
     {
-        return $this->belongsTo(MoadianInvoice::class, 'moadian_invoice_id');
+        return $this->belongsTo(MoadianInvoice::class, 'moadian_yar_plus_invoice_id');
     }
 }

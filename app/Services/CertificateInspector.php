@@ -1,9 +1,9 @@
 <?php
 
-namespace Modules\MoadianYar\Services;
+namespace Modules\MoadianYarPlus\Services;
 
-use Modules\MoadianYar\Lib\PhpSecLibLoader;
-use Modules\MoadianYar\Models\MoadianSetting;
+use Modules\MoadianYarPlus\Lib\PhpSecLibLoader;
+use Modules\MoadianYarPlus\Models\MoadianSetting;
 use Throwable;
 
 /**

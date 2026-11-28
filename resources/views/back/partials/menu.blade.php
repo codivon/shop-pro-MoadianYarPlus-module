@@ -3,32 +3,32 @@
     --------------------------------------------------------------------------
     • سایدبارها با @include($menuView, ['apPanel' => 'new|old']) کانتکست می‌دهند؛
       بدون کانتکست، ActivePanel با کوکی ap_panel تشخیص می‌دهد.
-    • الزام کاربر: کل گروه منو با moadian_enabled کنترل می‌شود — ادمین می‌تواند
+    • الزام کاربر: کل گروه منو با moadian_yar_plus_enabled کنترل می‌شود — ادمین می‌تواند
       پکیج را از تنظیمات خاموش کند و منو پنهان شود.
 --}}
 @php
-    use Modules\MoadianYar\Support\ActivePanel as MyActivePanel;
-    use Modules\MoadianYar\Models\MoadianSetting;
+    use Modules\MoadianYarPlus\Support\ActivePanel as MyActivePanel;
+    use Modules\MoadianYarPlus\Models\MoadianSetting;
 
     $myNew = isset($apPanel) ? ($apPanel === 'new') : MyActivePanel::isNew();
     if ($myNew && !MyActivePanel::hasNewChrome()) {
         $myNew = false;
     }
 
-    $myMoadianOn = MoadianSetting::enabled('moadian_enabled');
+    $myMoadianOn = MoadianSetting::enabled('moadian_yar_plus_enabled');
 
     // ----- داده‌های منو (مشترک بین دو پنل) -----
     $myLabel = 'مودیان‌یار پلاس';
     $myIcon  = 'fas fa-file-invoice-dollar';
     $myItems = [
-        ['perm' => 'moadian-yar',          'route' => 'admin.moadian.dashboard',      'label' => 'داشبورد مودیان', 'active' => 'admin.moadian.dashboard*'],
-        ['perm' => 'moadian-yar.invoices', 'route' => 'admin.moadian.invoices.index', 'label' => 'صورتحساب‌ها',     'active' => 'admin.moadian.invoices*'],
-        ['perm' => 'moadian-yar.invoices', 'route' => 'admin.moadian.report',         'label' => 'گزارش مالیاتی',  'active' => 'admin.moadian.report*'],
-        ['perm' => 'moadian-yar.goods',    'route' => 'admin.moadian.goods.index',    'label' => 'ماپینگ کالا',     'active' => 'admin.moadian.goods*'],
-        ['perm' => 'moadian-yar.logs',     'route' => 'admin.moadian.logs.index',     'label' => 'گزارش اجراها',    'active' => 'admin.moadian.logs*'],
-        ['perm' => 'moadian-yar.settings', 'route' => 'admin.moadian.settings.edit',  'label' => 'تنظیمات',         'active' => 'admin.moadian.settings*'],
+        ['perm' => 'moadian-yar-plus',          'route' => 'admin.moadian.dashboard',      'label' => 'داشبورد مودیان', 'active' => 'admin.moadian.dashboard*'],
+        ['perm' => 'moadian-yar-plus.invoices', 'route' => 'admin.moadian.invoices.index', 'label' => 'صورتحساب‌ها',     'active' => 'admin.moadian.invoices*'],
+        ['perm' => 'moadian-yar-plus.invoices', 'route' => 'admin.moadian.report',         'label' => 'گزارش مالیاتی',  'active' => 'admin.moadian.report*'],
+        ['perm' => 'moadian-yar-plus.goods',    'route' => 'admin.moadian.goods.index',    'label' => 'ماپینگ کالا',     'active' => 'admin.moadian.goods*'],
+        ['perm' => 'moadian-yar-plus.logs',     'route' => 'admin.moadian.logs.index',     'label' => 'گزارش اجراها',    'active' => 'admin.moadian.logs*'],
+        ['perm' => 'moadian-yar-plus.settings', 'route' => 'admin.moadian.settings.edit',  'label' => 'تنظیمات',         'active' => 'admin.moadian.settings*'],
         // قرارداد فاز ۸۶ — آموزش طرز استفاده + «این پکیج کارش چیه»
-        ['perm' => 'moadian-yar',          'route' => 'admin.moadian.guide',          'label' => 'راهنما و آموزش',  'active' => 'admin.moadian.guide*'],
+        ['perm' => 'moadian-yar-plus',          'route' => 'admin.moadian.guide',          'label' => 'راهنما و آموزش',  'active' => 'admin.moadian.guide*'],
     ];
 
     $myVisible = collect($myItems)
@@ -80,16 +80,16 @@
         </li>
     </ul>
 @else
-@can('moadian-yar')
+@can('moadian-yar-plus')
     <li class="nav-item has-sub {{ open_class(['admin.moadian.*']) }}">
         <a><i class="{{ $myIcon }}"></i><span class="menu-title">{{ $myLabel }}</span></a>
         <ul class="menu-content">
-            @can('moadian-yar')
+            @can('moadian-yar-plus')
                 <li class="{{ active_class('admin.moadian.dashboard*') }}">
                     <a href="{{ route('admin.moadian.dashboard') }}"><i class="fas fa-gauge-high"></i><span class="menu-title">داشبورد مودیان</span></a>
                 </li>
             @endcan
-            @can('moadian-yar.invoices')
+            @can('moadian-yar-plus.invoices')
                 <li class="{{ active_class('admin.moadian.invoices*') }}">
                     <a href="{{ route('admin.moadian.invoices.index') }}"><i class="fas fa-file-invoice"></i><span class="menu-title">صورتحساب‌ها</span></a>
                 </li>
@@ -97,22 +97,22 @@
                     <a href="{{ route('admin.moadian.report') }}"><i class="fas fa-chart-column"></i><span class="menu-title">گزارش مالیاتی</span></a>
                 </li>
             @endcan
-            @can('moadian-yar.goods')
+            @can('moadian-yar-plus.goods')
                 <li class="{{ active_class('admin.moadian.goods*') }}">
                     <a href="{{ route('admin.moadian.goods.index') }}"><i class="fas fa-boxes-stacked"></i><span class="menu-title">ماپینگ کالا</span></a>
                 </li>
             @endcan
-            @can('moadian-yar.logs')
+            @can('moadian-yar-plus.logs')
                 <li class="{{ active_class('admin.moadian.logs*') }}">
                     <a href="{{ route('admin.moadian.logs.index') }}"><i class="fas fa-list-check"></i><span class="menu-title">گزارش اجراها</span></a>
                 </li>
             @endcan
-            @can('moadian-yar.settings')
+            @can('moadian-yar-plus.settings')
                 <li class="{{ active_class('admin.moadian.settings*') }}">
                     <a href="{{ route('admin.moadian.settings.edit') }}"><i class="fas fa-gear"></i><span class="menu-title">تنظیمات</span></a>
                 </li>
             @endcan
-            @can('moadian-yar')
+            @can('moadian-yar-plus')
                 <li class="{{ active_class('admin.moadian.guide*') }}">
                     <a href="{{ route('admin.moadian.guide') }}"><i class="fas fa-graduation-cap"></i><span class="menu-title">راهنما و آموزش</span></a>
                 </li>

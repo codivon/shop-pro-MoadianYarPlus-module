@@ -1,16 +1,16 @@
 <?php
 
-namespace Modules\MoadianYar\Http\Controllers\Back;
+namespace Modules\MoadianYarPlus\Http\Controllers\Back;
 
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Modules\MoadianYar\Models\MoadianGoods;
-use Modules\MoadianYar\Models\MoadianLog;
-use Modules\MoadianYar\Models\MoadianProductMapping;
-use Modules\MoadianYar\Services\AiAssistantService;
-use Modules\MoadianYar\Services\GoodsMapperService;
+use Modules\MoadianYarPlus\Models\MoadianGoods;
+use Modules\MoadianYarPlus\Models\MoadianLog;
+use Modules\MoadianYarPlus\Models\MoadianProductMapping;
+use Modules\MoadianYarPlus\Services\AiAssistantService;
+use Modules\MoadianYarPlus\Services\GoodsMapperService;
 use Throwable;
 
 class GoodsController extends Controller
@@ -25,7 +25,7 @@ class GoodsController extends Controller
         // عنوان محصولات صفحهٔ فعلی — برای نمایش در جدول ماپینگ
         $mappingIds = $mappings->getCollection()->pluck('product_id')->unique()->values();
 
-        return view('moadianyar::back.goods.index', [
+        return view('moadianyarplus::back.goods.index', [
             'goodsCount'     => MoadianGoods::query()->count(),
             'taxableCount'   => MoadianGoods::query()->where('is_taxable', true)->count(),
             'mappings'       => $mappings,
@@ -68,7 +68,7 @@ class GoodsController extends Controller
             ->paginate(20)
             ->withQueryString();
 
-        return view('moadianyar::back.goods.products', [
+        return view('moadianyarplus::back.goods.products', [
             'products'       => $products,
             'mapByProductId' => MoadianProductMapping::query()->pluck('sstid', 'product_id'),
             'q'              => (string) $request->input('q', ''),
@@ -84,7 +84,7 @@ class GoodsController extends Controller
         ]);
 
         // نام فایل موقت یکتا — دو ایمپورت هم‌زمان روی هم نمی‌نویسند
-        $path = storage_path('app/moadian-import-'.uniqid().'.xml');
+        $path = storage_path('app/moadian-yar-plus-import-'.uniqid().'.xml');
 
         try {
             // ذخیرهٔ موقت فایل — محتوا استریمی با XMLReader خوانده می‌شود

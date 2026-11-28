@@ -1,24 +1,24 @@
 <?php
 
-namespace Modules\MoadianYar\Providers;
+namespace Modules\MoadianYarPlus\Providers;
 
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Routing\Router;
 use Illuminate\Support\ServiceProvider;
-use Modules\MoadianYar\Console\Commands\ImportGoodsCommand;
-use Modules\MoadianYar\Console\Commands\InstallPermissionsCommand;
-use Modules\MoadianYar\Console\Commands\PollInquiriesCommand;
-use Modules\MoadianYar\Http\Middlewares\CheckModuleLicense;
-use Modules\MoadianYar\Lib\PhpSecLibLoader;
-use Modules\MoadianYar\Models\MoadianSetting;
-use Modules\MoadianYar\Permissions\ModulesPermissions;
-use Modules\MoadianYar\Services\LicenseGuard;
-use Modules\MoadianYar\Services\InquiryService;
-use Modules\MoadianYar\Services\InvoiceMapper;
-use Modules\MoadianYar\Services\InvoiceService;
-use Modules\MoadianYar\Services\InvoiceValidator;
-use Modules\MoadianYar\Services\GoodsMapperService;
-use Modules\MoadianYar\Services\AiAssistantService;
+use Modules\MoadianYarPlus\Console\Commands\ImportGoodsCommand;
+use Modules\MoadianYarPlus\Console\Commands\InstallPermissionsCommand;
+use Modules\MoadianYarPlus\Console\Commands\PollInquiriesCommand;
+use Modules\MoadianYarPlus\Http\Middlewares\CheckModuleLicense;
+use Modules\MoadianYarPlus\Lib\PhpSecLibLoader;
+use Modules\MoadianYarPlus\Models\MoadianSetting;
+use Modules\MoadianYarPlus\Permissions\ModulesPermissions;
+use Modules\MoadianYarPlus\Services\LicenseGuard;
+use Modules\MoadianYarPlus\Services\InquiryService;
+use Modules\MoadianYarPlus\Services\InvoiceMapper;
+use Modules\MoadianYarPlus\Services\InvoiceService;
+use Modules\MoadianYarPlus\Services\InvoiceValidator;
+use Modules\MoadianYarPlus\Services\GoodsMapperService;
+use Modules\MoadianYarPlus\Services\AiAssistantService;
 use App\Services\ModuleMenuRegistry;
 
 /**
@@ -30,7 +30,7 @@ use App\Services\ModuleMenuRegistry;
  * ⚠️ گارد fail-closed بوت: پکیج بسته ⇒ هیچ‌چیز (منو/Schedule/self-heal)
  * ثبت نمی‌شود؛ نصب/نگهداشت هسته در کنسول باز می‌ماند.
  */
-class MoadianYarServiceProvider extends ServiceProvider
+class MoadianYarPlusServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
@@ -68,7 +68,7 @@ class MoadianYarServiceProvider extends ServiceProvider
          * هم بسته‌شدن می‌دهد؛ کامندهای نصب باز می‌مانند. */
         try {
             $packageGuardOk = class_exists(LicenseGuard::class)
-                ? ! LicenseGuard::isClosed('moadian-yar')
+                ? ! LicenseGuard::isClosed('moadian-yar-plus')
                 : false;
         } catch (\Throwable $packageGuardError) {
             $packageGuardOk = false;
@@ -88,28 +88,28 @@ class MoadianYarServiceProvider extends ServiceProvider
         $this->app->booted(function () {
             $schedule = $this->app->make(Schedule::class);
 
-            $schedule->command('moadian:poll-inquiries')
+            $schedule->command('moadian-yar-plus:poll-inquiries')
                 ->everyTenMinutes()
                 ->withoutOverlapping()
                 ->runInBackground()
-                ->name('moadian-inquiry-poll')
+                ->name('moadian-yar-plus-inquiry-poll')
                 ->description('استعلام وضعیت صورتحساب‌های مودیان + صف ارسال خودکار');
         });
 
         // self-heal پرمیژن‌ها — پشت گیت مارکر فایل (الگوی PackageSelfHeal فاز ۹۷)
-        if (\App\Support\PackageSelfHeal::shouldRun('moadian-yar')) {
+        if (\App\Support\PackageSelfHeal::shouldRun('moadian-yar-plus')) {
             try {
                 ModulesPermissions::ensureInDatabase();
             } catch (\Throwable $e) {
                 // جدول permissions هنوز migrate نشده — کامند نصب بعداً انجام می‌دهد
             }
 
-            \App\Support\PackageSelfHeal::markDone('moadian-yar');
+            \App\Support\PackageSelfHeal::markDone('moadian-yar-plus');
         }
 
         // منو فقط با لایسنس معتبر (الگوی CustomerClub/Logistics — چک بوت
         // سبک بدون شبکه؛ صفحات را Middleware گارد می‌کند).
-        if (LicenseGuard::isClosed('moadian-yar')) {
+        if (LicenseGuard::isClosed('moadian-yar-plus')) {
             return;
         }
 
@@ -119,36 +119,36 @@ class MoadianYarServiceProvider extends ServiceProvider
     protected function registerMenu(): void
     {
         // منوی پنل ادمین (دو-پنلی) — مودیان‌یار منوی مشتری ندارد
-        ModuleMenuRegistry::add('moadianyar::back.partials.menu', 88);
+        ModuleMenuRegistry::add('moadianyarplus::back.partials.menu', 88);
     }
 
     protected function registerConfig(): void
     {
         $this->mergeConfigFrom(
-            module_path('MoadianYar', 'config/config.php'),
-            'moadian-yar'
+            module_path('MoadianYarPlus', 'config/config.php'),
+            'moadian-yar-plus'
         );
     }
 
     protected function registerViews(): void
     {
-        $sourcePath = module_path('MoadianYar', 'resources/views');
-        $viewPath   = resource_path('views/modules/moadianyar');
+        $sourcePath = module_path('MoadianYarPlus', 'resources/views');
+        $viewPath   = resource_path('views/modules/moadianyarplus');
 
         $this->publishes([
             $sourcePath => $viewPath,
-        ], ['views', 'moadianyar-module-views']);
+        ], ['views', 'moadianyarplus-module-views']);
 
         $paths = array_merge([$sourcePath], $this->getPublishableViewPaths());
-        $this->loadViewsFrom($paths, 'moadianyar');
+        $this->loadViewsFrom($paths, 'moadianyarplus');
     }
 
     private function getPublishableViewPaths(): array
     {
         $paths = [];
         foreach (config('view.paths') as $path) {
-            if (is_dir($path . '/modules/moadianyar')) {
-                $paths[] = $path . '/modules/moadianyar';
+            if (is_dir($path . '/modules/moadianyarplus')) {
+                $paths[] = $path . '/modules/moadianyarplus';
             }
         }
 

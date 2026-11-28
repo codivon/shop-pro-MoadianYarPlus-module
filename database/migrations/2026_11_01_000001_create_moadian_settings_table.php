@@ -7,17 +7,17 @@ use Illuminate\Support\Facades\Schema;
 /**
  * تنظیمات پکیج مودیان‌یار پلاس (key-value) — الگوی پکیج حسابداری.
  *
- * زنجیرهٔ خواندن: DB → config('moadian-yar.defaults.KEY') → مقدار پیش‌فرض.
+ * زنجیرهٔ خواندن: DB → config('moadian-yar-plus.defaults.KEY') → مقدار پیش‌فرض.
  */
 return new class extends Migration
 {
     public function up(): void
     {
-        if (Schema::hasTable('moadian_settings')) {
+        if (Schema::hasTable('moadian_yar_plus_settings')) {
             return;
         }
 
-        Schema::create('moadian_settings', function (Blueprint $table) {
+        Schema::create('moadian_yar_plus_settings', function (Blueprint $table) {
             $table->id();
             $table->string('key')->unique();
             $table->text('value')->nullable();
@@ -27,6 +27,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('moadian_settings');
+        Schema::dropIfExists('moadian_yar_plus_settings');
     }
 };

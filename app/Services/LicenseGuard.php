@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\MoadianYar\Services;
+namespace Modules\MoadianYarPlus\Services;
 
 use App\Services\ModuleLicenseGuard;
 use Illuminate\Support\Facades\Cache;
@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * گارد لایسنس ماژول MoadianYar — سخت‌سازی امنیتی فاز ۱ (نازکِ روی هستهٔ fail-closed).
+ * گارد لایسنس ماژول MoadianYarPlus — سخت‌سازی امنیتی فاز ۱ (نازکِ روی هستهٔ fail-closed).
  *
  * مغز گارد در App\Services\ModuleLicenseGuard است:
  *   • منبع حقیقت = «پاکت لایسنس امضاشدهٔ سرور بازار» (ECDSA-SHA256) — تاریخ
@@ -21,7 +21,7 @@ use Throwable;
  */
 class LicenseGuard
 {
-    public static function check(string $slug = 'moadian-yar'): bool
+    public static function check(string $slug = 'moadian-yar-plus'): bool
     {
         return self::status($slug)['ok'];
     }
@@ -32,7 +32,7 @@ class LicenseGuard
      * @return array{ok: bool, state: string, reason: ?string, message: ?string,
      *   grace_until: ?string, expires_at: ?string, subscription_expires_at: ?string, module: mixed}
      */
-    public static function status(string $slug = 'moadian-yar'): array
+    public static function status(string $slug = 'moadian-yar-plus'): array
     {
         try {
             return app(ModuleLicenseGuard::class)->status($slug);
@@ -66,7 +66,7 @@ class LicenseGuard
     {
         try {
             \Illuminate\Support\Facades\Log::error(class_basename($e) . ': ' . $e->getMessage(), [
-                'source' => 'Modules\\MoadianYar\\LicenseGuard',
+                'source' => 'Modules\\MoadianYarPlus\\LicenseGuard',
             ]);
 
             $key = 'licenseguard.report.' . md5(get_class($e) . '|' . $e->getMessage());
@@ -88,7 +88,7 @@ class LicenseGuard
      * اطلاعات یعنی false ⇒ ثبت‌های Provider انجام می‌شود؛ خودِ صفحات را
      * Middleware گارد می‌کند.
      */
-    public static function isClosed(string $slug = 'moadian-yar'): bool
+    public static function isClosed(string $slug = 'moadian-yar-plus'): bool
     {
         try {
             $state = \App\Models\InstalledModule::query()

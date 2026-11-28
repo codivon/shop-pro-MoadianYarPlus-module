@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\MoadianYar\Services;
+namespace Modules\MoadianYarPlus\Services;
 
 /**
  * رد قطعی سامانه مودیان — پاسخ JSON رسید (کد خطا/پیام سامانه درج می‌شود).

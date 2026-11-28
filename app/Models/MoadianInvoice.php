@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\MoadianYar\Models;
+namespace Modules\MoadianYarPlus\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -23,7 +23,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class MoadianInvoice extends Model
 {
-    protected $table = 'moadian_invoices';
+    protected $table = 'moadian_yar_plus_invoices';
 
     protected $guarded = ['id'];
 
@@ -81,12 +81,12 @@ class MoadianInvoice extends Model
 
     public function items(): HasMany
     {
-        return $this->hasMany(MoadianInvoiceItem::class, 'moadian_invoice_id');
+        return $this->hasMany(MoadianInvoiceItem::class, 'moadian_yar_plus_invoice_id');
     }
 
     public function logs(): HasMany
     {
-        return $this->hasMany(MoadianLog::class, 'moadian_invoice_id');
+        return $this->hasMany(MoadianLog::class, 'moadian_yar_plus_invoice_id');
     }
 
     /** برچسب فارسی وضعیت */

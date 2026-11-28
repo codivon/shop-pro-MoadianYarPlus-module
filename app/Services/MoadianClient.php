@@ -1,12 +1,12 @@
 <?php
 
-namespace Modules\MoadianYar\Services;
+namespace Modules\MoadianYarPlus\Services;
 
-use Modules\MoadianYar\Models\MoadianLog;
-use Modules\MoadianYar\Models\MoadianSetting;
-use Modules\MoadianYar\Services\Crypto\Base64UrlService;
-use Modules\MoadianYar\Services\Crypto\JweService;
-use Modules\MoadianYar\Services\Crypto\JwsService;
+use Modules\MoadianYarPlus\Models\MoadianLog;
+use Modules\MoadianYarPlus\Models\MoadianSetting;
+use Modules\MoadianYarPlus\Services\Crypto\Base64UrlService;
+use Modules\MoadianYarPlus\Services\Crypto\JweService;
+use Modules\MoadianYarPlus\Services\Crypto\JwsService;
 
 /**
  * کلاینت REST سامانه مودیان — پروتکل نسخهٔ ۲ (گواهی امضای دیجیتال).
@@ -26,7 +26,7 @@ use Modules\MoadianYar\Services\Crypto\JwsService;
 class MoadianClient
 {
     /** کش کلید عمومی سامانه (کلید Cache لاراول) */
-    private const SERVER_INFO_CACHE = 'moadian-yar.server-info';
+    private const SERVER_INFO_CACHE = 'moadian-yar-plus.server-info';
 
     public function __construct()
     {

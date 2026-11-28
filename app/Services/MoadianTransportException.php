@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\MoadianYar\Services;
+namespace Modules\MoadianYarPlus\Services;
 
 /**
  * خطای ترنسپورت — شبکه/تایم‌اوت/۵xx سامانه مودیان.

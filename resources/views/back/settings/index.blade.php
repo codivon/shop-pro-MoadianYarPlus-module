@@ -1,13 +1,13 @@
 @extends(\App\Support\ActivePanel::layoutToExtend())
 
 @php
-    use Modules\MoadianYar\Support\JalaliDate;
+    use Modules\MoadianYarPlus\Support\JalaliDate;
 @endphp
 
 @section('title', 'تنظیمات مودیان‌یار پلاس')
 
 @push('styles')
-    <link rel="stylesheet" href="{{ module_asset('MoadianYar', 'css/my-admin.css') }}?v=1.1.0">
+    <link rel="stylesheet" href="{{ module_asset('MoadianYarPlus', 'css/my-admin.css') }}?v=1.1.0">
     <link rel="stylesheet" href="{{ asset('back/assets/css/settings-tabs.css') }}?v=1.0.0">
 @endpush
 
@@ -60,7 +60,7 @@
                     </div>
 
                     <label class="my-toggle my-toggle--lead">
-                        <input type="checkbox" name="moadian_enabled" value="1" @if ($settings['moadian_enabled'] === '1') checked @endif>
+                        <input type="checkbox" name="moadian_yar_plus_enabled" value="1" @if ($settings['moadian_yar_plus_enabled'] === '1') checked @endif>
                         <span class="my-toggle__track"></span>
                         <span class="my-toggle__text"><b>پکیج مودیان‌یار</b><small>کلید اصلی — خاموشی یعنی هیچ صورتحسابی ساخته، ارسال یا استعلام نمی‌شود</small></span>
                     </label>

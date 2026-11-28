@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\MoadianYar\Http\Middlewares;
+namespace Modules\MoadianYarPlus\Http\Middlewares;
 
 use Closure;
 use Illuminate\Http\Request;
@@ -8,7 +8,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use App\Services\ModuleLicenseGuard;
-use Modules\MoadianYar\Services\LicenseGuard;
+use Modules\MoadianYarPlus\Services\LicenseGuard;
 
 /**
  * گیت لایسنس ماژول مودیان‌یار — سخت‌سازی امنیتی (اقتباس الگوی فاز ۱).
@@ -21,7 +21,7 @@ class CheckModuleLicense
 {
     public function handle(Request $request, Closure $next)
     {
-        $status = LicenseGuard::status('moadian-yar');
+        $status = LicenseGuard::status('moadian-yar-plus');
 
         if (empty($status['ok'])) {
             if ($request->expectsJson()) {
@@ -74,7 +74,7 @@ class CheckModuleLicense
         ];
 
         try {
-            $viewFile = base_path('Modules/MoadianYar/resources/views/errors/license_invalid.blade.php');
+            $viewFile = base_path('Modules/MoadianYarPlus/resources/views/errors/license_invalid.blade.php');
 
             if (is_file($viewFile)) {
                 return view()->file($viewFile, $data)->render();
@@ -95,7 +95,7 @@ class CheckModuleLicense
     private static function fallbackClosedPage(array $status): string
     {
         $title = 'مودیان‌یار پلاس';
-        $slug  = 'moadian-yar';
+        $slug  = 'moadian-yar-plus';
 
         $reason     = htmlspecialchars((string) ($status['message'] ?? 'لایسنس نامعتبر است.'), ENT_QUOTES, 'UTF-8');
         $state      = (string) ($status['state'] ?? 'closed');
@@ -107,7 +107,7 @@ class CheckModuleLicense
 
         $graceBox = '';
         if (!empty($status['grace_until'])) {
-            $grace    = htmlspecialchars(\Modules\MoadianYar\Support\JalaliDate::format($status['grace_until'] ?? null), ENT_QUOTES, 'UTF-8');
+            $grace    = htmlspecialchars(\Modules\MoadianYarPlus\Support\JalaliDate::format($status['grace_until'] ?? null), ENT_QUOTES, 'UTF-8');
             $graceBox = '<div class="grace"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 1.8"/></svg><span>آخرین مهلت موقت اتصال به سرور بازار: <b>' . $grace . '</b></span></div>';
         }
 

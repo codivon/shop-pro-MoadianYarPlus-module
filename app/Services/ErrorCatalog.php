@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\MoadianYar\Services;
+namespace Modules\MoadianYarPlus\Services;
 
 /**
  * فهرست خطاهای رایج سامانه مودیان — دیکشنری داخلی (بدون شبکه).

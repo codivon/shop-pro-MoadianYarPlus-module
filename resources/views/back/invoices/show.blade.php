@@ -1,8 +1,8 @@
 @extends(\App\Support\ActivePanel::layoutToExtend())
 
 @php
-    use Modules\MoadianYar\Support\JalaliDate;
-    use Modules\MoadianYar\Models\MoadianInvoice;
+    use Modules\MoadianYarPlus\Support\JalaliDate;
+    use Modules\MoadianYarPlus\Models\MoadianInvoice;
 
     // نمایش مقادیر اعشاری (am/fee) با حداکثر ۸ رقم و بدون صفرهای انتهایی
     $myQty = function ($v): string {
@@ -19,7 +19,7 @@
 @section('title', 'صورتحساب الکترونیکی #'.$invoice->id)
 
 @push('styles')
-    <link rel="stylesheet" href="{{ module_asset('MoadianYar', 'css/my-admin.css') }}?v=1.1.0">
+    <link rel="stylesheet" href="{{ module_asset('MoadianYarPlus', 'css/my-admin.css') }}?v=1.1.0">
 @endpush
 
 @section('content')
@@ -331,7 +331,7 @@
                     <a href="{{ route('admin.moadian.invoices.print', $invoice) }}" target="_blank" class="my-btn my-btn--ghost my-btn--sm" title="نمایش نسخهٔ چاپی صورتحساب در پنجرهٔ جدید"><i class="fas fa-print"></i> چاپ صورتحساب</a>
                 </div>
                 @if (! $invoice->canSend() && in_array($invoice->status, [MoadianInvoice::STATUS_DRAFT, MoadianInvoice::STATUS_VALIDATED, MoadianInvoice::STATUS_FAILED, MoadianInvoice::STATUS_QUEUED], true) && $invoice->ins !== '3')
-                    <div class="my-note" style="margin-top: 12px;"><i class="fas fa-hourglass-end"></i> ارسال ممکن نیست — مهلت قانونی ارسال ({{ JalaliDate::fa(\Modules\MoadianYar\Models\MoadianSetting::sendDeadlineDays()) }} روز از تاریخ صدور) به پایان رسیده است.</div>
+                    <div class="my-note" style="margin-top: 12px;"><i class="fas fa-hourglass-end"></i> ارسال ممکن نیست — مهلت قانونی ارسال ({{ JalaliDate::fa(\Modules\MoadianYarPlus\Models\MoadianSetting::sendDeadlineDays()) }} روز از تاریخ صدور) به پایان رسیده است.</div>
                 @endif
             </div>
 

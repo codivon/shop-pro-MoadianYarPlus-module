@@ -1,10 +1,10 @@
 <?php
 
-namespace Modules\MoadianYar\Services;
+namespace Modules\MoadianYarPlus\Services;
 
 use App\Models\Order;
-use Modules\MoadianYar\Models\MoadianInvoice;
-use Modules\MoadianYar\Models\MoadianLog;
+use Modules\MoadianYarPlus\Models\MoadianInvoice;
+use Modules\MoadianYarPlus\Models\MoadianLog;
 use Throwable;
 
 /**

@@ -19,7 +19,7 @@
  * register() فقط یک‌بار صدا زده می‌شود (از ServiceProvider::register).
  */
 
-namespace Modules\MoadianYar\Lib;
+namespace Modules\MoadianYarPlus\Lib;
 
 class PhpSecLibLoader
 {

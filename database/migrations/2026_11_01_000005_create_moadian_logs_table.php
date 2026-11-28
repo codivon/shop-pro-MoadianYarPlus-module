@@ -13,16 +13,16 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (Schema::hasTable('moadian_logs')) {
+        if (Schema::hasTable('moadian_yar_plus_logs')) {
             return;
         }
 
-        Schema::create('moadian_logs', function (Blueprint $table) {
+        Schema::create('moadian_yar_plus_logs', function (Blueprint $table) {
             $table->id();
             $table->string('action', 30)->index();       // draft|validate|send|inquiry|cancel|token|server-info|import|ai
             $table->string('level', 10)->default('info'); // info|warn|error|success
             $table->string('environment', 10)->nullable();
-            $table->unsignedBigInteger('moadian_invoice_id')->nullable()->index();
+            $table->unsignedBigInteger('moadian_yar_plus_invoice_id')->nullable()->index();
             $table->unsignedBigInteger('order_id')->nullable()->index();
             $table->string('message', 1000);
             $table->json('context')->nullable();          // جزئیات: کد خطا، HTTP status، پاسخ سامانه...
@@ -35,6 +35,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('moadian_logs');
+        Schema::dropIfExists('moadian_yar_plus_logs');
     }
 };

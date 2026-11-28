@@ -1,14 +1,14 @@
 <?php
 
-namespace Modules\MoadianYar\Http\Controllers\Back;
+namespace Modules\MoadianYarPlus\Http\Controllers\Back;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Modules\MoadianYar\Models\MoadianInvoice;
-use Modules\MoadianYar\Models\MoadianLog;
-use Modules\MoadianYar\Models\MoadianSetting;
-use Modules\MoadianYar\Support\JalaliDate;
+use Modules\MoadianYarPlus\Models\MoadianInvoice;
+use Modules\MoadianYarPlus\Models\MoadianLog;
+use Modules\MoadianYarPlus\Models\MoadianSetting;
+use Modules\MoadianYarPlus\Support\JalaliDate;
 use Throwable;
 
 /**
@@ -68,10 +68,10 @@ class ReportController extends Controller
 
             // تفکیک بر پایهٔ نرخ مالیات ردیف‌ها (مشمول/معاف/سایر نرخ‌ها)
             $vatBreakdown = (clone $successQuery)
-                ->join('moadian_invoice_items', 'moadian_invoice_items.moadian_invoice_id', '=', 'moadian_invoices.id')
-                ->selectRaw('moadian_invoice_items.vra, COUNT(*) as lines, COALESCE(SUM(moadian_invoice_items.adis),0) as tadis, COALESCE(SUM(moadian_invoice_items.vam),0) as vam, COALESCE(SUM(moadian_invoice_items.tsstam),0) as tsstam')
-                ->groupBy('moadian_invoice_items.vra')
-                ->orderByDesc('moadian_invoice_items.vra')
+                ->join('moadian_yar_plus_invoice_items', 'moadian_yar_plus_invoice_items.moadian_yar_plus_invoice_id', '=', 'moadian_yar_plus_invoices.id')
+                ->selectRaw('moadian_yar_plus_invoice_items.vra, COUNT(*) as lines, COALESCE(SUM(moadian_yar_plus_invoice_items.adis),0) as tadis, COALESCE(SUM(moadian_yar_plus_invoice_items.vam),0) as vam, COALESCE(SUM(moadian_yar_plus_invoice_items.tsstam),0) as tsstam')
+                ->groupBy('moadian_yar_plus_invoice_items.vra')
+                ->orderByDesc('moadian_yar_plus_invoice_items.vra')
                 ->get();
 
             $insCounts = (clone $successQuery)
@@ -89,7 +89,7 @@ class ReportController extends Controller
                 ->limit(300)
                 ->get();
 
-            return view('moadianyar::back.report.index', [
+            return view('moadianyarplus::back.report.index', [
                 'periodTitle'   => $periodTitle,
                 'periodType'    => (string) $request->input('period_type', 'month'),
                 'jMonthDate'    => (string) $request->input('j_month', ''),
@@ -102,7 +102,7 @@ class ReportController extends Controller
                 'vatBreakdown'  => $vatBreakdown,
                 'insCounts'     => $insCounts,
                 'invoices'      => $invoices,
-                'moadianOn'     => MoadianSetting::enabled('moadian_enabled'),
+                'moadianOn'     => MoadianSetting::enabled('moadian_yar_plus_enabled'),
                 // آرایه — route() با پارامتر آرایه‌ای صحیح می‌سازد (رشتهٔ خام وابسته به رفتار داخلی است)
                 'exportQuery'   => $request->only(['period_type', 'j_month', 'j_from', 'j_to']),
             ]);
@@ -133,7 +133,7 @@ class ReportController extends Controller
                 ->get();
 
             $safeTitle = preg_replace('/[^0-9A-Za-z\-_]/u', '-', (string) $periodTitle) ?: 'report';
-            $filename = 'moadian-report-'.$safeTitle.'.csv';
+            $filename = 'moadian-yar-plus-report-'.$safeTitle.'.csv';
 
             return response()->streamDownload(function () use ($invoices) {
                 $out = fopen('php://output', 'w');

@@ -1,22 +1,22 @@
 <?php
 
-namespace Modules\MoadianYar\Http\Controllers\Back;
+namespace Modules\MoadianYarPlus\Http\Controllers\Back;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
-use Modules\MoadianYar\Models\MoadianLog;
-use Modules\MoadianYar\Models\MoadianSetting;
-use Modules\MoadianYar\Services\AiAssistantService;
-use Modules\MoadianYar\Services\CertificateInspector;
-use Modules\MoadianYar\Services\MoadianClient;
+use Modules\MoadianYarPlus\Models\MoadianLog;
+use Modules\MoadianYarPlus\Models\MoadianSetting;
+use Modules\MoadianYarPlus\Services\AiAssistantService;
+use Modules\MoadianYarPlus\Services\CertificateInspector;
+use Modules\MoadianYarPlus\Services\MoadianClient;
 use Throwable;
 
 class SettingsController extends Controller
 {
     /** کلیدهای فعال/غیرفعال — هر امکان یک کلید مستقل */
     protected const TOGGLES = [
-        'moadian_enabled',
+        'moadian_yar_plus_enabled',
         'auto_draft_enabled',
         'auto_send_enabled',
         'ai_enabled',
@@ -73,7 +73,7 @@ class SettingsController extends Controller
         $accountingAvailable = class_exists(\Modules\Accounting\Services\SyncService::class)
             && class_exists(\Modules\Accounting\Models\AccountingSetting::class);
 
-        return view('moadianyar::back.settings.index', [
+        return view('moadianyarplus::back.settings.index', [
             'settings'        => $settings,
             'hasPrivateKey'   => $hasPrivateKey,
             'hasCertificate'  => $hasCertificate,

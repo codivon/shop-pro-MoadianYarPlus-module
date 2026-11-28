@@ -15,13 +15,13 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (Schema::hasTable('moadian_invoice_items')) {
+        if (Schema::hasTable('moadian_yar_plus_invoice_items')) {
             return;
         }
 
-        Schema::create('moadian_invoice_items', function (Blueprint $table) {
+        Schema::create('moadian_yar_plus_invoice_items', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('moadian_invoice_id')->constrained('moadian_invoices')->cascadeOnDelete();
+            $table->foreignId('moadian_yar_plus_invoice_id')->constrained('moadian_yar_plus_invoices')->cascadeOnDelete();
 
             $table->string('sstid', 20);                 // شناسه کالا/خدمت (۱۳ رقمی)
             $table->text('sstt')->nullable();            // شرح کالا/خدمت
@@ -40,12 +40,12 @@ return new class extends Migration
 
             $table->timestamps();
 
-            $table->index('moadian_invoice_id');
+            $table->index('moadian_yar_plus_invoice_id');
         });
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('moadian_invoice_items');
+        Schema::dropIfExists('moadian_yar_plus_invoice_items');
     }
 };

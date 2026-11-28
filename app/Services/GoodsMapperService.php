@@ -1,10 +1,10 @@
 <?php
 
-namespace Modules\MoadianYar\Services;
+namespace Modules\MoadianYarPlus\Services;
 
-use Modules\MoadianYar\Models\MoadianGoods;
-use Modules\MoadianYar\Models\MoadianLog;
-use Modules\MoadianYar\Models\MoadianProductMapping;
+use Modules\MoadianYarPlus\Models\MoadianGoods;
+use Modules\MoadianYarPlus\Models\MoadianLog;
+use Modules\MoadianYarPlus\Models\MoadianProductMapping;
 
 /**
  * فهرست رسمی شناسه کالا و خدمات سامانه مودیان — ایمپورت XML رسمی

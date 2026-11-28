@@ -7,18 +7,18 @@ use Illuminate\Support\Facades\Schema;
 /**
  * دو جدول ماپینگ کالا:
  *
- * 1) moadian_goods — فهرست رسمی شناسه کالا و خدمات سامانه مودیان
+ * 1) moadian_yar_plus_goods — فهرست رسمی شناسه کالا و خدمات سامانه مودیان
  *    (ایمپورت از XML رسمی stuffid.tax.gov.ir — شامل نرخ ارزش افزودهٔ هر شناسه).
  *
- * 2) moadian_product_mappings — اتصال محصول فروشگاه به شناسهٔ رسمی.
+ * 2) moadian_yar_plus_product_mappings — اتصال محصول فروشگاه به شناسهٔ رسمی.
  *    یگانهٔ (product_id, variant_id)؛ منبع mapping: manual | ai.
  */
 return new class extends Migration
 {
     public function up(): void
     {
-        if (! Schema::hasTable('moadian_goods')) {
-            Schema::create('moadian_goods', function (Blueprint $table) {
+        if (! Schema::hasTable('moadian_yar_plus_goods')) {
+            Schema::create('moadian_yar_plus_goods', function (Blueprint $table) {
                 $table->id();
                 $table->string('sstid', 20)->unique();       // شناسه کالا/خدمت ۱۳ رقمی
                 $table->text('sstt');                        // شرح (Type)
@@ -33,8 +33,8 @@ return new class extends Migration
             });
         }
 
-        if (! Schema::hasTable('moadian_product_mappings')) {
-            Schema::create('moadian_product_mappings', function (Blueprint $table) {
+        if (! Schema::hasTable('moadian_yar_plus_product_mappings')) {
+            Schema::create('moadian_yar_plus_product_mappings', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('product_id')->index();
                 $table->unsignedBigInteger('variant_id')->nullable();
@@ -51,7 +51,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('moadian_product_mappings');
-        Schema::dropIfExists('moadian_goods');
+        Schema::dropIfExists('moadian_yar_plus_product_mappings');
+        Schema::dropIfExists('moadian_yar_plus_goods');
     }
 };

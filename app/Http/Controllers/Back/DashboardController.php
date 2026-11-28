@@ -1,19 +1,19 @@
 <?php
 
-namespace Modules\MoadianYar\Http\Controllers\Back;
+namespace Modules\MoadianYarPlus\Http\Controllers\Back;
 
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Collection;
-use Modules\MoadianYar\Models\MoadianGoods;
-use Modules\MoadianYar\Models\MoadianInvoice;
-use Modules\MoadianYar\Models\MoadianLog;
-use Modules\MoadianYar\Models\MoadianProductMapping;
-use Modules\MoadianYar\Models\MoadianSetting;
-use Modules\MoadianYar\Services\AiAssistantService;
-use Modules\MoadianYar\Services\CertificateInspector;
-use Modules\MoadianYar\Services\ErrorCatalog;
+use Modules\MoadianYarPlus\Models\MoadianGoods;
+use Modules\MoadianYarPlus\Models\MoadianInvoice;
+use Modules\MoadianYarPlus\Models\MoadianLog;
+use Modules\MoadianYarPlus\Models\MoadianProductMapping;
+use Modules\MoadianYarPlus\Models\MoadianSetting;
+use Modules\MoadianYarPlus\Services\AiAssistantService;
+use Modules\MoadianYarPlus\Services\CertificateInspector;
+use Modules\MoadianYarPlus\Services\ErrorCatalog;
 use Throwable;
 
 class DashboardController extends Controller
@@ -74,8 +74,8 @@ class DashboardController extends Controller
             ->values();
 
         // خلاصهٔ مالیاتی ماه جاری شمسی (تهران) — لینک گزارش کامل
-        $monthBounds = \Modules\MoadianYar\Support\JalaliDate::jalaliMonthBounds(
-            ...\array_slice(\Modules\MoadianYar\Support\JalaliDate::jalaliFrom(now('Asia/Tehran')), 0, 2)
+        $monthBounds = \Modules\MoadianYarPlus\Support\JalaliDate::jalaliMonthBounds(
+            ...\array_slice(\Modules\MoadianYarPlus\Support\JalaliDate::jalaliFrom(now('Asia/Tehran')), 0, 2)
         );
 
         $monthTotals = null;
@@ -98,12 +98,12 @@ class DashboardController extends Controller
         // پرتکرارترین خطاهای سامانه در صورتحساب‌های رد‌شده
         $topErrors = $this->topErrors();
 
-        return view('moadianyar::back.dashboard.index', [
+        return view('moadianyarplus::back.dashboard.index', [
             'stats'        => $stats,
             'chart'        => $chart,
             'recent'       => MoadianInvoice::query()->latest('id')->limit(8)->get(),
             'recentLogs'   => MoadianLog::query()->latest('id')->limit(8)->get(),
-            'moadianOn'    => MoadianSetting::enabled('moadian_enabled'),
+            'moadianOn'    => MoadianSetting::enabled('moadian_yar_plus_enabled'),
             'autoDraftOn'  => MoadianSetting::enabled('auto_draft_enabled'),
             'autoSendOn'   => MoadianSetting::enabled('auto_send_enabled'),
             'environment'  => MoadianSetting::environment(),

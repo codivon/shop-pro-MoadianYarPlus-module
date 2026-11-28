@@ -1,16 +1,16 @@
 <?php
 
-namespace Modules\MoadianYar\Http\Controllers\Back;
+namespace Modules\MoadianYarPlus\Http\Controllers\Back;
 
 use App\Http\Controllers\Controller;
-use Modules\MoadianYar\Services\AiAssistantService;
-use Modules\MoadianYar\Services\ErrorCatalog;
+use Modules\MoadianYarPlus\Services\AiAssistantService;
+use Modules\MoadianYarPlus\Services\ErrorCatalog;
 
 class GuideController extends Controller
 {
     public function index()
     {
-        return view('moadianyar::back.guide.index', [
+        return view('moadianyarplus::back.guide.index', [
             'errorCatalog' => ErrorCatalog::all(),
             'aiAvailable'  => AiAssistantService::available(),
         ]);

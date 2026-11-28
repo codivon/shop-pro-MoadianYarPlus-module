@@ -1,8 +1,8 @@
 <?php
 
-namespace Modules\MoadianYar\Providers;
+namespace Modules\MoadianYarPlus\Providers;
 
-use Modules\MoadianYar\Listeners\CreateDraftOnOrderPaid;
+use Modules\MoadianYarPlus\Listeners\CreateDraftOnOrderPaid;
 use App\Events\OrderPaid;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
 

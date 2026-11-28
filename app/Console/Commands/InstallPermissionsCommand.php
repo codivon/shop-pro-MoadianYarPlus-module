@@ -1,11 +1,11 @@
 <?php
 
-namespace Modules\MoadianYar\Console\Commands;
+namespace Modules\MoadianYarPlus\Console\Commands;
 
 use App\Models\Permission;
 use Illuminate\Console\Command;
-use Modules\MoadianYar\Models\MoadianSetting;
-use Modules\MoadianYar\Permissions\ModulesPermissions;
+use Modules\MoadianYarPlus\Models\MoadianSetting;
+use Modules\MoadianYarPlus\Permissions\ModulesPermissions;
 
 /**
  * نصب/حذف پرمیژن‌های پکیج مودیان‌یار پلاس.
@@ -20,7 +20,7 @@ use Modules\MoadianYar\Permissions\ModulesPermissions;
  */
 class InstallPermissionsCommand extends Command
 {
-    protected $signature = 'moadian-yar:install-permissions {--remove}';
+    protected $signature = 'moadian-yar-plus:install-permissions {--remove}';
 
     protected $description = 'نصب یا حذف پرمیژن‌های پکیج مودیان‌یار پلاس';
 
@@ -99,7 +99,7 @@ class InstallPermissionsCommand extends Command
     {
         $created = 0;
 
-        foreach (config('moadian-yar.defaults', []) as $key => $default) {
+        foreach (config('moadian-yar-plus.defaults', []) as $key => $default) {
             $exists = MoadianSetting::query()->where('key', $key)->exists();
 
             if ($exists) {
@@ -118,8 +118,8 @@ class InstallPermissionsCommand extends Command
         $this->info('در حال حذف پرمیژن‌های پکیج مودیان‌یار پلاس...');
 
         $deleted = Permission::where(function ($query) {
-            $query->where('name', 'moadian-yar')
-                  ->orWhere('name', 'like', 'moadian-yar.%');
+            $query->where('name', 'moadian-yar-plus')
+                  ->orWhere('name', 'like', 'moadian-yar-plus.%');
         })->delete();
 
         $this->info("{$deleted} پرمیژن حذف شد.");

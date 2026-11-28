@@ -1,10 +1,10 @@
 <?php
 
-namespace Modules\MoadianYar\Services;
+namespace Modules\MoadianYarPlus\Services;
 
-use Modules\MoadianYar\Models\MoadianInvoice;
-use Modules\MoadianYar\Models\MoadianLog;
-use Modules\MoadianYar\Models\MoadianSetting;
+use Modules\MoadianYarPlus\Models\MoadianInvoice;
+use Modules\MoadianYarPlus\Models\MoadianLog;
+use Modules\MoadianYarPlus\Models\MoadianSetting;
 
 /**
  * استعلام انبوه صورتحساب‌های در انتظار — اجرا با کرون (الگوی همگام‌سازی
@@ -26,7 +26,7 @@ class InquiryService
     {
         $stats = ['inquired' => 0, 'sent' => 0, 'errors' => 0];
 
-        if (! MoadianSetting::enabled('moadian_enabled')) {
+        if (! MoadianSetting::enabled('moadian_yar_plus_enabled')) {
             return $stats;
         }
 

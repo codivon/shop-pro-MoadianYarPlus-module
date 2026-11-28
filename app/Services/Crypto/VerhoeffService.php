@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\MoadianYar\Services\Crypto;
+namespace Modules\MoadianYarPlus\Services\Crypto;
 
 /**
  * الگوریتم Verhoeff — رقم کنترل شناسه منحصربه‌فرد مالیاتی (taxid).

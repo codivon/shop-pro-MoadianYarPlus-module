@@ -1,19 +1,19 @@
 <?php
 
-namespace Modules\MoadianYar\Http\Controllers\Back;
+namespace Modules\MoadianYarPlus\Http\Controllers\Back;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use Illuminate\Http\Request;
-use Modules\MoadianYar\Models\MoadianGoods;
-use Modules\MoadianYar\Models\MoadianInvoice;
-use Modules\MoadianYar\Models\MoadianLog;
-use Modules\MoadianYar\Models\MoadianSetting;
-use Modules\MoadianYar\Services\AiAssistantService;
-use Modules\MoadianYar\Services\ErrorCatalog;
-use Modules\MoadianYar\Services\InvoiceService;
-use Modules\MoadianYar\Services\InquiryService;
-use Modules\MoadianYar\Support\JalaliDate;
+use Modules\MoadianYarPlus\Models\MoadianGoods;
+use Modules\MoadianYarPlus\Models\MoadianInvoice;
+use Modules\MoadianYarPlus\Models\MoadianLog;
+use Modules\MoadianYarPlus\Models\MoadianSetting;
+use Modules\MoadianYarPlus\Services\AiAssistantService;
+use Modules\MoadianYarPlus\Services\ErrorCatalog;
+use Modules\MoadianYarPlus\Services\InvoiceService;
+use Modules\MoadianYarPlus\Services\InquiryService;
+use Modules\MoadianYarPlus\Support\JalaliDate;
 use Throwable;
 
 class InvoicesController extends Controller
@@ -53,12 +53,12 @@ class InvoicesController extends Controller
             ->paginate(20)
             ->withQueryString();
 
-        return view('moadianyar::back.invoices.index', [
+        return view('moadianyarplus::back.invoices.index', [
             'invoices'          => $invoices,
             'statusFilter'      => $statusFilter,
             'environmentFilter' => $environmentFilter,
             'statusLabels'      => MoadianInvoice::STATUS_LABELS,
-            'moadianOn'         => MoadianSetting::enabled('moadian_enabled'),
+            'moadianOn'         => MoadianSetting::enabled('moadian_yar_plus_enabled'),
             'autoSendOn'        => MoadianSetting::enabled('auto_send_enabled'),
             'jFrom'             => (string) $request->input('j_from', ''),
             'jTo'               => (string) $request->input('j_to', ''),
@@ -90,7 +90,7 @@ class InvoicesController extends Controller
             ];
         }
 
-        return view('moadianyar::back.invoices.show', [
+        return view('moadianyarplus::back.invoices.show', [
             'invoice'     => $invoice,
             'logs'        => $logs,
             'errorInfo'   => $errorInfo,
@@ -326,7 +326,7 @@ class InvoicesController extends Controller
 
                 foreach ($rows as $itemId => $payload) {
                     // نرمال‌سازی ارقام فارسی/جداکننده‌ها — (float) روی ارقام فارسی صفر می‌دهد
-                    $am = (float) \Modules\MoadianYar\Support\JalaliDate::latin(
+                    $am = (float) \Modules\MoadianYarPlus\Support\JalaliDate::latin(
                         str_replace([',', '،', '٬', ' ', '‌'], '', trim((string) (is_array($payload) ? ($payload['am'] ?? 0) : $payload)))
                     );
 
@@ -500,7 +500,7 @@ class InvoicesController extends Controller
      */
     public function createManual()
     {
-        return view('moadianyar::back.invoices.manual', [
+        return view('moadianyarplus::back.invoices.manual', [
             'goodsCount'           => MoadianGoods::query()->count(),
             'intyDefault'          => MoadianSetting::get('inty_default', '1'),
             'vatDefault'           => MoadianSetting::get('vat_default', '10'),
@@ -679,6 +679,6 @@ class InvoicesController extends Controller
     {
         $invoice->loadMissing('items');
 
-        return view('moadianyar::back.invoices.print', ['invoice' => $invoice]);
+        return view('moadianyarplus::back.invoices.print', ['invoice' => $invoice]);
     }
 }

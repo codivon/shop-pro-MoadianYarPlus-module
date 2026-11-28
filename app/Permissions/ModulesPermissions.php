@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\MoadianYar\Permissions;
+namespace Modules\MoadianYarPlus\Permissions;
 
 use App\Models\Permission;
 
@@ -18,7 +18,7 @@ class ModulesPermissions
     public static function all(): array
     {
         return [
-            'moadian-yar' => [
+            'moadian-yar-plus' => [
                 'title' => 'مودیان‌یار پلاس',
                 'values' => [
                     'invoices' => 'مدیریت صورتحساب‌های الکترونیکی',
@@ -39,7 +39,7 @@ class ModulesPermissions
     public static function ensureInDatabase(): int
     {
         // گارد سریع: اگر ریشه موجود است، فرزندان هم توسط نصب‌کننده ساخته شده‌اند
-        if (Permission::query()->where('name', 'moadian-yar')->exists()) {
+        if (Permission::query()->where('name', 'moadian-yar-plus')->exists()) {
             return 0;
         }
 

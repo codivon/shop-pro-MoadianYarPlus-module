@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\MoadianYar\Services;
+namespace Modules\MoadianYarPlus\Services;
 
 /**
  * اعتبارسنجی صورتحساب الکترونیکی با قواعد رسمی دستورالعمل (RC_IITP.IS §7).
@@ -75,9 +75,9 @@ class InvoiceValidator
         $taxid = (string) ($header['taxid'] ?? '');
 
         if ($taxid !== '') {
-            $clientIdSetting = trim((string) \Modules\MoadianYar\Models\MoadianSetting::get('fiscal_memory_id'));
+            $clientIdSetting = trim((string) \Modules\MoadianYarPlus\Models\MoadianSetting::get('fiscal_memory_id'));
 
-            if (! \Modules\MoadianYar\Services\Crypto\TaxIdService::verify($taxid, $clientIdSetting !== '' ? $clientIdSetting : null)) {
+            if (! \Modules\MoadianYarPlus\Services\Crypto\TaxIdService::verify($taxid, $clientIdSetting !== '' ? $clientIdSetting : null)) {
                 $errors[] = 'شناسهٔ منحصربه‌فرد مالیاتی (taxid) نامعتبر است — ساختار یا رقم کنترل Verhoeff نادرست است.';
             }
         }
@@ -93,7 +93,7 @@ class InvoiceValidator
             if ($issuedAt > time() + 60) {
                 $errors[] = 'تاریخ صدور صورتحساب نمی‌تواند در آینده باشد.';
             } elseif ($checkDeadline) {
-                $deadlineDays = max(1, (int) \Modules\MoadianYar\Models\MoadianSetting::get('send_deadline_days', '7'));
+                $deadlineDays = max(1, (int) \Modules\MoadianYarPlus\Models\MoadianSetting::get('send_deadline_days', '7'));
                 if (time() - $issuedAt > $deadlineDays * 86400) {
                     $errors[] = 'مهلت '.$deadlineDays.' روزهٔ ارسال صورتحساب (دستورالعمل §7-2) گذشته است.';
                 }

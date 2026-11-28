@@ -1,4 +1,4 @@
-# MoadianYar - مودیان‌یار پلاس — فروشگاه‌ساز shop-pro
+# MoadianYarPlus - مودیان‌یار پلاس — فروشگاه‌ساز shop-pro
 
 <div dir="rtl" align="center">
 
@@ -10,7 +10,7 @@
 
 | 🔖 نسخهٔ فعلی | 📦 نام فنی | 🔌 پروتکل |
 |:---:|:---:|:---:|
-| **1.2.0** | MoadianYar (`moadian-yar`) | نسخهٔ ۲ — گواهی امضای دیجیتال (JWS RS256 + JWE RSA-OAEP-256/A256GCM) |
+| **1.2.0** | MoadianYarPlus (`moadian-yar-plus`) | نسخهٔ ۲ — گواهی امضای دیجیتال (JWS RS256 + JWE RSA-OAEP-256/A256GCM) |
 
 </div>
 

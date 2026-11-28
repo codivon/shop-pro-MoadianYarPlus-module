@@ -18,11 +18,11 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (Schema::hasTable('moadian_invoices')) {
+        if (Schema::hasTable('moadian_yar_plus_invoices')) {
             return;
         }
 
-        Schema::create('moadian_invoices', function (Blueprint $table) {
+        Schema::create('moadian_yar_plus_invoices', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('order_id')->nullable()->index();
             $table->string('environment', 10)->default('sandbox');
@@ -73,6 +73,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('moadian_invoices');
+        Schema::dropIfExists('moadian_yar_plus_invoices');
     }
 };
