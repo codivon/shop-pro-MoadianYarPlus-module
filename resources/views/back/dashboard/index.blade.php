@@ -7,7 +7,7 @@
 @section('title', 'داشبورد مودیان‌یار پلاس')
 
 @push('styles')
-    <link rel="stylesheet" href="{{ module_asset('MoadianYar', 'css/my-admin.css') }}?v=1.0.0">
+    <link rel="stylesheet" href="{{ module_asset('MoadianYar', 'css/my-admin.css') }}?v=1.1.0">
 @endpush
 
 @section('content')
@@ -25,6 +25,7 @@
                     </div>
                 </div>
                 <div class="my-page-side">
+                    <a href="{{ route('admin.moadian.report') }}" class="my-btn my-btn--ghost"><i class="fas fa-chart-column"></i> گزارش مالیاتی</a>
                     <a href="{{ route('admin.moadian.invoices.index') }}" class="my-btn my-btn--ghost"><i class="fas fa-file-invoice"></i> صورتحساب‌ها</a>
                     <a href="{{ route('admin.moadian.goods.index') }}" class="my-btn my-btn--ghost"><i class="fas fa-boxes-stacked"></i> ماپینگ کالا</a>
                     <a href="{{ route('admin.moadian.settings.edit') }}" class="my-btn my-btn--ghost"><i class="fas fa-gear"></i> تنظیمات</a>
@@ -56,6 +57,30 @@
             @endif
 
             {{-- ═══════════ کارت‌های آمار ═══════════ --}}
+            {{-- ═══════════ هشدار مهلت ۷ روزه (فاز ۲) ═══════════ --}}
+            @if ($urgent->isNotEmpty())
+                <div class="my-alert {{ $urgent->contains(fn ($u) => $u->deadlineLevel() === 'danger') ? 'my-alert--danger' : 'my-alert--warn' }}">
+                    <i class="fas fa-hourglass-half"></i>
+                    <div>
+                        <b>هشدار مهلت ارسال ({{ JalaliDate::fa($deadlineDays) }} روز از تاریخ صدور)</b>
+                        <div style="margin-top: 6px;">
+                            @foreach ($urgent as $u)
+                                <div>
+                                    <a href="{{ route('admin.moadian.invoices.show', $u) }}" class="my-link">صورتحساب #{{ $u->id }}</a>
+                                    (سفارش #{{ $u->order_id ?: '—' }})
+                                    —
+                                    @if ($u->deadlineLevel() === 'danger')
+                                        <span class="my-badge my-badge--danger">مهلت تمام — ارسال یا ابطال فوری</span>
+                                    @else
+                                        <span class="my-badge my-badge--warn">{{ JalaliDate::fa($u->deadlineDaysLeft()) }} روز باقی‌مانده</span>
+                                    @endif
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                </div>
+            @endif
+
             <div class="my-stats">
                 <div class="my-stat">
                     <span class="my-stat__icon"><i class="fas fa-file-invoice"></i></span>
@@ -134,6 +159,10 @@
                         <div class="my-kv__row"><span>دستیار هوش مصنوعی</span><span class="my-badge {{ $aiAvailable ? 'my-badge--ok' : 'my-badge--muted' }}">{{ $aiAvailable ? 'فعال' : 'غیرفعال' }}</span></div>
                         <div class="my-kv__row"><span>مهلت قانونی ارسال</span><span class="my-badge my-badge--info">{{ JalaliDate::fa($deadlineDays) }} روز</span></div>
                         <div class="my-kv__row"><span>استعلام‌های باز / نیازمند بررسی</span><span class="my-badge {{ $unresolved > 0 ? 'my-badge--warn' : 'my-badge--muted' }}">{{ number_format($unresolved) }} مورد</span></div>
+                        @if ($monthTotals)
+                            <div class="my-kv__row"><span>ثبت‌موفق‌های این ماه شمسی</span><span><b>{{ JalaliDate::fa(number_format($monthTotals->invoices)) }}</b> فقره — {{ number_format($monthTotals->tbill) }} ریال</span></div>
+                            <div class="my-kv__row"><span>مالیات ارزش افزودهٔ این ماه</span><span><b>{{ number_format($monthTotals->tvam) }}</b> ریال</span></div>
+                        @endif
                     </div>
                     <div class="my-card__foot">
                         <a href="{{ route('admin.moadian.logs.index') }}" class="my-btn my-btn--ghost my-btn--sm"><i class="fas fa-list-check"></i> گزارش اجراها</a>

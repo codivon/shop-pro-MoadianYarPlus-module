@@ -95,6 +95,30 @@ class MoadianInvoice extends Model
         return self::STATUS_LABELS[$this->status] ?? $this->status;
     }
 
+    /** برچسب فارسی موضوع صورتحساب */
+    public function insLabel(): string
+    {
+        return self::INS_LABELS[$this->ins] ?? $this->ins;
+    }
+
+    /** برچسب خریدار برای جدول‌ها — «حقوقی: …» / «حقیقی: …» / نوع دوم */
+    public function buyerLabel(): string
+    {
+        if ($this->ins !== '1' || filled($this->irtaxid)) {
+            return filled($this->irtaxid) ? 'مرجع: '.mb_substr((string) $this->irtaxid, 0, 12).'…' : '-';
+        }
+
+        if (filled($this->tinb)) {
+            return 'حقوقی — '.$this->tinb;
+        }
+
+        if (filled($this->bid)) {
+            return 'حقیقی — '.$this->bid;
+        }
+
+        return 'نامشخص';
+    }
+
     /** آیا مهلت قانونی ارسال (۷ روز) هنوز باز است؟ */
     public function isWithinDeadline(): bool
     {
@@ -130,5 +154,44 @@ class MoadianInvoice extends Model
         return $this->status === self::STATUS_SUCCESS
             && $this->ins === '1'
             && $this->taxid !== null;
+    }
+
+    /** آیا برگشت از فروش (ins=4) برای این رکورد مجاز است؟ (اصلی ثبت‌موفق) */
+    public function canReturn(): bool
+    {
+        return $this->canCancel();
+    }
+
+    /** آیا اصلاحیه (ins=2) برای این رکورد مجاز است؟ (اصلی ثبت‌موفق) */
+    public function canCorrect(): bool
+    {
+        return $this->canCancel();
+    }
+
+    /**
+     * سطح هشدار مهلت ارسال — none | warn | danger
+     * فقط برای صورتحساب اصلی‌ای معنا دارد که هنوز باید ارسال شود.
+     */
+    public function deadlineLevel(): string
+    {
+        if ($this->ins !== '1'
+            || ! in_array($this->status, [self::STATUS_DRAFT, self::STATUS_VALIDATED, self::STATUS_QUEUED, self::STATUS_FAILED], true)
+            || ! $this->isWithinDeadline()) {
+            return 'none';
+        }
+
+        $left = $this->deadlineDaysLeft();
+
+        if ($left <= 0) {
+            return 'danger';
+        }
+
+        return $left <= 2 ? 'warn' : 'ok';
+    }
+
+    /** صورتحساب‌های مرجعِ این رکورد (اصلاحیه/ابطالی/برگشتِ ساخته‌شده از آن) */
+    public function referencingInvoices()
+    {
+        return $this->hasMany(self::class, 'irtaxid', 'taxid');
     }
 }

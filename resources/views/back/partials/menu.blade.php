@@ -23,6 +23,7 @@
     $myItems = [
         ['perm' => 'moadian-yar',          'route' => 'admin.moadian.dashboard',      'label' => 'داشبورد مودیان', 'active' => 'admin.moadian.dashboard*'],
         ['perm' => 'moadian-yar.invoices', 'route' => 'admin.moadian.invoices.index', 'label' => 'صورتحساب‌ها',     'active' => 'admin.moadian.invoices*'],
+        ['perm' => 'moadian-yar.invoices', 'route' => 'admin.moadian.report',         'label' => 'گزارش مالیاتی',  'active' => 'admin.moadian.report*'],
         ['perm' => 'moadian-yar.goods',    'route' => 'admin.moadian.goods.index',    'label' => 'ماپینگ کالا',     'active' => 'admin.moadian.goods*'],
         ['perm' => 'moadian-yar.logs',     'route' => 'admin.moadian.logs.index',     'label' => 'گزارش اجراها',    'active' => 'admin.moadian.logs*'],
         ['perm' => 'moadian-yar.settings', 'route' => 'admin.moadian.settings.edit',  'label' => 'تنظیمات',         'active' => 'admin.moadian.settings*'],
@@ -91,6 +92,9 @@
             @can('moadian-yar.invoices')
                 <li class="{{ active_class('admin.moadian.invoices*') }}">
                     <a href="{{ route('admin.moadian.invoices.index') }}"><i class="fas fa-file-invoice"></i><span class="menu-title">صورتحساب‌ها</span></a>
+                </li>
+                <li class="{{ active_class('admin.moadian.report*') }}">
+                    <a href="{{ route('admin.moadian.report') }}"><i class="fas fa-chart-column"></i><span class="menu-title">گزارش مالیاتی</span></a>
                 </li>
             @endcan
             @can('moadian-yar.goods')

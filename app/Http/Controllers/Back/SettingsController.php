@@ -45,6 +45,7 @@ class SettingsController extends Controller
         'poll_batch_size',
         'poll_after_minutes',
         'max_send_attempts',
+        'batch_send_size',
     ];
 
     public function edit()
@@ -97,6 +98,7 @@ class SettingsController extends Controller
             'poll_batch_size'           => ['nullable', 'integer', 'min:1', 'max:100'],
             'poll_after_minutes'        => ['nullable', 'integer', 'min:1'],
             'max_send_attempts'         => ['nullable', 'integer', 'min:1', 'max:20'],
+            'batch_send_size'           => ['nullable', 'integer', 'min:1', 'max:50'],
             'private_key'               => ['nullable', 'string', 'max:20000'],
             'certificate'               => ['nullable', 'string', 'max:20000'],
         ], self::validationMessages(), self::validationAttributes());
@@ -146,6 +148,7 @@ class SettingsController extends Controller
                 'poll_batch_size',
                 'poll_after_minutes',
                 'max_send_attempts',
+                'batch_send_size',
             ] as $key) {
                 if (filled($validated[$key] ?? null)) {
                     MoadianSetting::set($key, (string) $validated[$key]);
@@ -290,6 +293,7 @@ class SettingsController extends Controller
             'poll_batch_size'           => 'سقف استعلام در هر اجرا',
             'poll_after_minutes'        => 'شروع استعلام پس از (دقیقه)',
             'max_send_attempts'         => 'سقف تلاش ارسال',
+            'batch_send_size'           => 'سقف ارسال دسته‌جمعی',
             'private_key'               => 'کلید خصوصی',
             'certificate'               => 'گواهی امضای دیجیتال',
         ];

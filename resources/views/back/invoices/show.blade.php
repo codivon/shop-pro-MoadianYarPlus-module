@@ -19,7 +19,7 @@
 @section('title', 'صورتحساب الکترونیکی #'.$invoice->id)
 
 @push('styles')
-    <link rel="stylesheet" href="{{ module_asset('MoadianYar', 'css/my-admin.css') }}?v=1.0.0">
+    <link rel="stylesheet" href="{{ module_asset('MoadianYar', 'css/my-admin.css') }}?v=1.1.0">
 @endpush
 
 @section('content')
@@ -143,11 +143,13 @@
                         <div class="my-kv__row"><span>تاریخ صدور</span><span>{{ $invoice->created_at ? JalaliDate::dateTime($invoice->created_at) : '—' }}</span></div>
                         <div class="my-kv__row"><span>مهلت ارسال</span>
                             <span>
-                                @php $myDays = $invoice->deadlineDaysLeft(); @endphp
-                                @if (in_array($invoice->status, [MoadianInvoice::STATUS_DRAFT, MoadianInvoice::STATUS_FAILED], true) && $myDays === 0)
-                                    <span class="my-badge my-badge--danger">مهلت تمام شده</span>
-                                @elseif ($myDays !== null)
-                                    <span class="my-badge {{ $myDays <= 2 ? 'my-badge--warn' : 'my-badge--muted' }}">{{ JalaliDate::fa($myDays) }} روز باقی‌مانده</span>
+                                @php $myLevel = $invoice->deadlineLevel(); $myDays = $invoice->deadlineDaysLeft(); @endphp
+                                @if ($myLevel === 'danger')
+                                    <span class="my-badge my-badge--danger">مهلت تمام شده — فوراً بررسی کنید</span>
+                                @elseif ($myLevel === 'warn')
+                                    <span class="my-badge my-badge--warn">{{ JalaliDate::fa($myDays) }} روز باقی‌مانده — عجله کنید</span>
+                                @elseif (in_array($invoice->status, [MoadianInvoice::STATUS_DRAFT, MoadianInvoice::STATUS_FAILED], true) && $myDays !== null)
+                                    <span class="my-badge my-badge--muted">{{ JalaliDate::fa($myDays) }} روز باقی‌مانده</span>
                                 @else
                                     —
                                 @endif
@@ -179,16 +181,16 @@
                             </div>
                             <div class="my-field">
                                 <label for="my-tinb">شمارهٔ اقتصادی خریدار (tinb)</label>
-                                <input type="text" name="tinb" id="my-tinb" value="{{ $invoice->tinb }}" class="my-input my-mono-input" dir="ltr" maxlength="30" placeholder="411xxxxxxxxx">
+                                <input type="text" name="tinb" id="my-tinb" value="{{ $invoice->tinb }}" class="my-input my-mono-input" dir="ltr" inputmode="numeric" maxlength="30" placeholder="411xxxxxxxxx">
                                 <small class="my-field__hint">شناسهٔ ۱۲ رقمی اقتصادی — فقط برای خریدار حقوقی</small>
                             </div>
                             <div class="my-field">
                                 <label for="my-bid">کد/شناسهٔ ملی خریدار (bid)</label>
-                                <input type="text" name="bid" id="my-bid" value="{{ $invoice->bid }}" class="my-input" dir="ltr" maxlength="30" placeholder="کد ملی یا شناسهٔ ملی">
+                                <input type="text" name="bid" id="my-bid" value="{{ $invoice->bid }}" class="my-input" dir="ltr" inputmode="numeric" maxlength="30" placeholder="کد ملی یا شناسهٔ ملی">
                             </div>
                             <div class="my-field">
                                 <label for="my-bpc">کد پستی خریدار (bpc)</label>
-                                <input type="text" name="bpc" id="my-bpc" value="{{ $invoice->bpc }}" class="my-input" dir="ltr" maxlength="20" placeholder="ده رقم">
+                                <input type="text" name="bpc" id="my-bpc" value="{{ $invoice->bpc }}" class="my-input" dir="ltr" inputmode="numeric" maxlength="20" placeholder="ده رقم">
                             </div>
                             <button type="submit" class="my-btn my-btn--primary my-btn--sm"><i class="fas fa-floppy-disk"></i> ذخیرهٔ اطلاعات خریدار</button>
                         </form>
@@ -209,37 +211,68 @@
                 <div class="my-card__head">
                     <span class="my-card__chip"><i class="fas fa-list"></i></span>
                     <div>
-                        <h5 class="my-card__title">ردیف‌های صورتحساب (body)</h5>
-                        <p class="my-card__desc">مبالغ ریالی با قاعدهٔ «قطع کردن» (نه گرد کردن) محاسبه شده‌اند</p>
+                        <h5 class="my-card__title">ردیف‌های صورتحساب (body){{ $isEditableCorrection ? ' — ویرایش اصلاحیه' : '' }}</h5>
+                        <p class="my-card__desc">
+                            {{ $isEditableCorrection
+                                ? 'تعداد، مبلغ واحد، تخفیف و نرخ هر ردیف را ویرایش کنید — زنجیرهٔ حسابی رسمی (R4–R9) و جمع سرصورتحساب خودکار بازمحاسبه می‌شود'
+                                : 'مبالغ ریالی با قاعدهٔ «قطع کردن» (نه گرد کردن) محاسبه شده‌اند' }}
+                        </p>
                     </div>
                 </div>
                 @if ($invoice->items->isEmpty())
                     <div class="my-empty"><i class="fas fa-inbox"></i> ردیفی ثبت نشده است.</div>
                 @else
+                    @if ($isEditableCorrection)
+                        <form method="POST" action="{{ route('admin.moadian.invoices.items', $invoice) }}">
+                            @csrf
+                        @endif
                     <div class="my-table-wrap">
                         <table class="my-table">
                             <thead>
-                                <tr><th>شناسه کالا (sstid)</th><th>شرح (sstt)</th><th>مقدار (am)</th><th>واحد (mu)</th><th>بهای واحد (fee)</th><th>ناخالص (prdis)</th><th>تخفیف (dis)</th><th>پس از تخفیف (adis)</th><th>نرخ ٪ (vra)</th><th>مالیات (vam)</th><th>جمع ردیف (tsstam)</th></tr>
+                                <tr>
+                                    <th>شناسه کالا (sstid)</th><th>شرح (sstt)</th>
+                                    @if ($isEditableCorrection)
+                                        <th>مقدار (am) *</th><th>بهای واحد (fee) *</th><th>تخفیف (dis)</th><th>نرخ ٪ (vra)</th><th>جمع ردیف (tsstam)</th>
+                                    @else
+                                        <th>مقدار (am)</th><th>واحد (mu)</th><th>بهای واحد (fee)</th><th>ناخالص (prdis)</th><th>تخفیف (dis)</th><th>پس از تخفیف (adis)</th><th>نرخ ٪ (vra)</th><th>مالیات (vam)</th><th>جمع ردیف (tsstam)</th>
+                                    @endif
+                                </tr>
                             </thead>
                             <tbody>
                                 @foreach ($invoice->items as $item)
                                     <tr>
                                         <td class="my-mono">{{ $item->sstid }}</td>
                                         <td>{{ \Illuminate\Support\Str::limit($item->sstt, 60) ?: '—' }}</td>
-                                        <td>{{ $myQty($item->am) }}</td>
-                                        <td>{{ $item->mu ?: '—' }}</td>
-                                        <td>{{ $myQty($item->fee) }}</td>
-                                        <td>{{ number_format($item->prdis) }}</td>
-                                        <td>{{ number_format($item->dis) }}</td>
-                                        <td>{{ number_format($item->adis) }}</td>
-                                        <td>{{ $myQty($item->vra) }}٪</td>
-                                        <td>{{ number_format($item->vam) }}</td>
-                                        <td>{{ number_format($item->tsstam) }}</td>
+                                        @if ($isEditableCorrection)
+                                            <td><input type="text" inputmode="decimal" name="items[{{ $item->id }}][am]" value="{{ $myQty($item->am) }}" class="my-input my-input--sm my-mono-input" style="width: 100px;"></td>
+                                            <td><input type="text" inputmode="decimal" name="items[{{ $item->id }}][fee]" value="{{ $myQty($item->fee) }}" class="my-input my-input--sm my-mono-input" style="width: 120px;"></td>
+                                            <td><input type="text" inputmode="numeric" name="items[{{ $item->id }}][dis]" value="{{ $item->dis }}" class="my-input my-input--sm my-mono-input" style="width: 110px;"></td>
+                                            <td><input type="text" inputmode="decimal" name="items[{{ $item->id }}][vra]" value="{{ $myQty($item->vra) }}" class="my-input my-input--sm my-mono-input" style="width: 80px;"></td>
+                                            <td><b>{{ number_format($item->tsstam) }}</b></td>
+                                        @else
+                                            <td>{{ $myQty($item->am) }}</td>
+                                            <td>{{ $item->mu ?: '—' }}</td>
+                                            <td>{{ $myQty($item->fee) }}</td>
+                                            <td>{{ number_format($item->prdis) }}</td>
+                                            <td>{{ number_format($item->dis) }}</td>
+                                            <td>{{ number_format($item->adis) }}</td>
+                                            <td>{{ $myQty($item->vra) }}٪</td>
+                                            <td>{{ number_format($item->vam) }}</td>
+                                            <td>{{ number_format($item->tsstam) }}</td>
+                                        @endif
                                     </tr>
                                 @endforeach
                             </tbody>
                         </table>
                     </div>
+
+                    @if ($isEditableCorrection)
+                        <div style="padding: 10px 14px;">
+                            <button type="submit" class="my-btn my-btn--primary my-btn--sm"><i class="fas fa-calculator"></i> ذخیره و بازمحاسبهٔ ردیف‌ها</button>
+                            <span style="font-size: 11.5px; color: var(--my-muted, #6b7280);">پس از ذخیره، اعتبارسنجی و ارسال کنید</span>
+                        </div>
+                        </form>
+                    @endif
 
                     <div class="my-kv" style="margin-top: 14px;">
                         <div class="my-kv__row"><span>مجموع قبل از تخفیف (tprdis)</span><b>{{ number_format($invoice->tprdis) }} ریال</b></div>
@@ -299,6 +332,95 @@
                     <div class="my-note" style="margin-top: 12px;"><i class="fas fa-hourglass-end"></i> ارسال ممکن نیست — مهلت قانونی ارسال ({{ JalaliDate::fa(\Modules\MoadianYar\Models\MoadianSetting::sendDeadlineDays()) }} روز از تاریخ صدور) به پایان رسیده است.</div>
                 @endif
             </div>
+
+            {{-- ═══════════ برگشت از فروش / اصلاحیه ═══════════ --}}
+            @if ($invoice->ins === '1' && ! filled($invoice->irtaxid))
+                <div class="my-card">
+                    <div class="my-card__head">
+                        <span class="my-card__chip"><i class="fas fa-rotate-left"></i></span>
+                        <div>
+                            <h5 class="my-card__title">برگشت از فروش و اصلاحیه</h5>
+                            <p class="my-card__desc">فقط برای صورتحساب اصلیِ ثبت‌موفق — پیش‌نویس ساخته می‌شود و پس از اعتبارسنجی به سامانه ارسال می‌گردد</p>
+                        </div>
+                    </div>
+                    @if ($invoice->status === MoadianInvoice::STATUS_SUCCESS && $invoice->items->isNotEmpty())
+                        <div class="my-row-actions">
+                            @if ($invoice->canReturn())
+                                <form method="POST" action="{{ route('admin.moadian.invoices.return', $invoice) }}" onsubmit="return confirm('پیش‌نویس برگشت کامل همهٔ ردیف‌های صورتحساب #{{ $invoice->id }} ساخته شود؟')">
+                                    @csrf
+                                    <button type="submit" class="my-btn my-btn--amber my-btn--sm"><i class="fas fa-rotate-left"></i> برگشت کامل (ins=۴)</button>
+                                </form>
+                            @endif
+
+                            @if ($invoice->canCorrect())
+                                <form method="POST" action="{{ route('admin.moadian.invoices.correct', $invoice) }}" onsubmit="return confirm('پیش‌نویس اصلاحیه با کپی ردیف‌های صورتحساب #{{ $invoice->id }} ساخته شود؟ ردیف‌ها پس از آن قابل ویرایش‌اند.')">
+                                    @csrf
+                                    <button type="submit" class="my-btn my-btn--ghost my-btn--sm"><i class="fas fa-pen-to-square"></i> اصلاحیه (ins=۲)</button>
+                                </form>
+                            @endif
+                        </div>
+
+                        @if ($invoice->canReturn())
+                            <details class="my-details" style="margin-top: 12px;">
+                                <summary>برگشت جزئی — انتخاب ردیف و تعداد</summary>
+                                <div class="my-details__body">
+                                    <form method="POST" action="{{ route('admin.moadian.invoices.return', $invoice) }}" onsubmit="return confirm('پیش‌نویس برگشت جزئی برای ردیف‌های با تعداد تعیین‌شده ساخته شود؟')">
+                                        @csrf
+                                        <div class="my-table-wrap">
+                                            <table class="my-table">
+                                                <thead>
+                                                    <tr><th>شرح ردیف</th><th>مقدار اصلی</th><th>تعداد برگشتی (خالی = برگشت نشده)</th></tr>
+                                                </thead>
+                                                <tbody>
+                                                    @foreach ($invoice->items as $item)
+                                                        <tr>
+                                                            <td>{{ \Illuminate\Support\Str::limit($item->sstt, 70) ?: '—' }}</td>
+                                                            <td>{{ $myQty($item->am) }}</td>
+                                                            <td>
+                                                                <input type="text" inputmode="decimal" name="rows[{{ $item->id }}][am]" value=""
+                                                                       class="my-input my-input--sm my-mono-input" style="width: 120px;" placeholder="مثلاً {{ $myQty(min(1, (float) $item->am)) }}">
+                                                            </td>
+                                                        </tr>
+                                                    @endforeach
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        <div style="padding-top: 10px;">
+                                            <button type="submit" class="my-btn my-btn--amber my-btn--sm"><i class="fas fa-boxes-packing"></i> ساخت پیش‌نویس برگشت جزئی</button>
+                                            <span style="font-size: 11.5px; color: var(--my-muted, #6b7280);">تخفیف هر ردیف به‌تناسب تعداد برگشتی قطع می‌شود</span>
+                                        </div>
+                                    </form>
+                                </div>
+                            </details>
+                        @endif
+                    @else
+                        <div class="my-note"><i class="fas fa-circle-info"></i> برگشت/اصلاحیه فقط برای صورتحساب اصلیِ وضعیت «ثبت موفق» ممکن است.</div>
+                    @endif
+
+                    {{-- صورتحساب‌های مرجعِ ساخته‌شده از این صورتحساب --}}
+                    @if ($referencing->isNotEmpty())
+                        <div class="my-table-wrap" style="margin-top: 14px;">
+                            <table class="my-table">
+                                <thead>
+                                    <tr><th>صورتحساب مرجع‌شده</th><th>موضوع</th><th>مجموع</th><th>وضعیت</th><th>تاریخ</th><th></th></tr>
+                                </thead>
+                                <tbody>
+                                    @foreach ($referencing as $ref)
+                                        <tr>
+                                            <td><a href="{{ route('admin.moadian.invoices.show', $ref) }}" class="my-link">#{{ $ref->id }}</a></td>
+                                            <td>{{ $ref->insLabel() }}</td>
+                                            <td>{{ number_format($ref->tbill) }}</td>
+                                            <td><span class="my-badge my-badge--{{ $ref->status }}">{{ $ref->statusLabel() }}</span></td>
+                                            <td>{{ $ref->created_at ? JalaliDate::dateTime($ref->created_at) : '—' }}</td>
+                                            <td><a href="{{ route('admin.moadian.invoices.show', $ref) }}" class="my-btn my-btn--ghost my-btn--xs" title="مشاهده"><i class="fas fa-eye"></i></a></td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    @endif
+                </div>
+            @endif
 
             {{-- ═══════════ payload ═══════════ --}}
             @if ($metaPayload)

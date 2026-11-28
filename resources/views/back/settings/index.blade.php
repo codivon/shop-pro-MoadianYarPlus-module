@@ -3,7 +3,7 @@
 @section('title', 'تنظیمات مودیان‌یار پلاس')
 
 @push('styles')
-    <link rel="stylesheet" href="{{ module_asset('MoadianYar', 'css/my-admin.css') }}?v=1.0.0">
+    <link rel="stylesheet" href="{{ module_asset('MoadianYar', 'css/my-admin.css') }}?v=1.1.0">
     <link rel="stylesheet" href="{{ asset('back/assets/css/settings-tabs.css') }}?v=1.0.0">
 @endpush
 
@@ -313,6 +313,12 @@
                     <div class="my-field">
                         <label for="my-attempts">حداکثر تلاش ارسال برای هر صورتحساب</label>
                         <input type="number" name="max_send_attempts" id="my-attempts" min="1" max="20" value="{{ $settings['max_send_attempts'] }}" class="my-input" dir="ltr">
+                    </div>
+
+                    <div class="my-field">
+                        <label for="my-batch-size">سقف ارسال دسته‌جمعی در هر اجرا</label>
+                        <input type="number" name="batch_send_size" id="my-batch-size" min="1" max="50" value="{{ $settings['batch_send_size'] }}" class="my-input" dir="ltr">
+                        <small class="my-field__hint">حداکثر تعداد صورتحسابی که با هر کلیک «ارسال دسته‌جمعی» در صفحهٔ صورتحساب‌ها ارسال می‌شود</small>
                     </div>
 
                     <div class="my-note"><i class="fas fa-circle-info"></i> کرون پکیج هر ۱۰ دقیقه فراخوانی می‌شود ولی با فاصلهٔ واقعیِ همین تنظیمات گارد می‌شود؛ فراخوانی مکرر هیچ بار اضافه‌ای به سامانه مودیان ندارد.</div>

@@ -13,6 +13,7 @@ use Modules\MoadianYar\Http\Controllers\Back\GoodsController;
 use Modules\MoadianYar\Http\Controllers\Back\GuideController;
 use Modules\MoadianYar\Http\Controllers\Back\InvoicesController;
 use Modules\MoadianYar\Http\Controllers\Back\LogsController;
+use Modules\MoadianYar\Http\Controllers\Back\ReportController;
 use Modules\MoadianYar\Http\Controllers\Back\SettingsController;
 
 Route::prefix('admin/' . admin_route_prefix() . '/moadian-yar')
@@ -69,6 +70,26 @@ Route::prefix('admin/' . admin_route_prefix() . '/moadian-yar')
             ->middleware(['can:moadian-yar.invoices'])
             ->name('invoices.poll');
 
+        // ارسال دسته‌جمعی — چک‌باکس‌های لیست
+        Route::post('invoices/batch-send', [InvoicesController::class, 'batchSend'])
+            ->middleware(['can:moadian-yar.invoices'])
+            ->name('invoices.batch-send');
+
+        // برگشت از فروش (ins=4) — کامل یا جزئی
+        Route::post('invoices/{invoice}/return', [InvoicesController::class, 'createReturn'])
+            ->middleware(['can:moadian-yar.invoices'])
+            ->name('invoices.return');
+
+        // اصلاحیه (ins=2) — ساخت پیش‌نویس قابل ویرایش
+        Route::post('invoices/{invoice}/correct', [InvoicesController::class, 'createCorrection'])
+            ->middleware(['can:moadian-yar.invoices'])
+            ->name('invoices.correct');
+
+        // ویرایش ردیف‌های اصلاحیه + بازمحاسبهٔ رسمی
+        Route::post('invoices/{invoice}/items', [InvoicesController::class, 'updateItems'])
+            ->middleware(['can:moadian-yar.invoices'])
+            ->name('invoices.items');
+
         // ===== ماپینگ کالا =====
         Route::get('goods', [GoodsController::class, 'index'])
             ->middleware(['can:moadian-yar.goods'])
@@ -102,6 +123,15 @@ Route::prefix('admin/' . admin_route_prefix() . '/moadian-yar')
         Route::get('logs', [LogsController::class, 'index'])
             ->middleware(['can:moadian-yar.logs'])
             ->name('logs.index');
+
+        // ===== گزارش مالیاتی شمسی =====
+        Route::get('report', [ReportController::class, 'index'])
+            ->middleware(['can:moadian-yar.invoices'])
+            ->name('report');
+
+        Route::get('report/export', [ReportController::class, 'export'])
+            ->middleware(['can:moadian-yar.invoices'])
+            ->name('report.export');
 
         // ===== تنظیمات =====
         Route::get('settings', [SettingsController::class, 'edit'])

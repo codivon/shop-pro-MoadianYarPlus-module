@@ -51,6 +51,38 @@ class DashboardController extends Controller
             ->where('created_at', '>=', now()->subDays($deadlineDays))
             ->count();
 
+        // هشدار مهلت ۷ روزه — نزدیک/پایان مهلت (فاز ۲)
+        // ⚠️ limit بزرگ‌تر از تعداد نهایی — فیلتر deadlineLevel بعد از query است؛
+        // محیط هم فیلتر می‌شود (سندباکس و عملیاتی قاطی نشوند)
+        $urgent = MoadianInvoice::query()
+            ->where('ins', '1')
+            ->where('environment', MoadianSetting::environment())
+            ->whereIn('status', [MoadianInvoice::STATUS_DRAFT, MoadianInvoice::STATUS_VALIDATED, MoadianInvoice::STATUS_QUEUED, MoadianInvoice::STATUS_FAILED])
+            ->where('created_at', '>=', now()->subDays($deadlineDays))
+            ->orderBy('created_at')
+            ->limit(30)
+            ->get()
+            ->filter(fn (MoadianInvoice $inv) => in_array($inv->deadlineLevel(), ['warn', 'danger'], true))
+            ->sortBy(fn (MoadianInvoice $inv) => $inv->deadlineDaysLeft())
+            ->take(6)
+            ->values();
+
+        // خلاصهٔ مالیاتی ماه جاری شمسی (تهران) — لینک گزارش کامل
+        $monthBounds = \Modules\MoadianYar\Support\JalaliDate::jalaliMonthBounds(
+            ...\array_slice(\Modules\MoadianYar\Support\JalaliDate::jalaliFrom(now('Asia/Tehran')), 0, 2)
+        );
+
+        $monthTotals = null;
+
+        if ($monthBounds !== null) {
+            $monthTotals = MoadianInvoice::query()
+                ->where('environment', MoadianSetting::environment())
+                ->where('status', MoadianInvoice::STATUS_SUCCESS)
+                ->whereBetween('created_at', [$monthBounds['start'], $monthBounds['end']])
+                ->selectRaw('COUNT(*) as invoices, COALESCE(SUM(tbill),0) as tbill, COALESCE(SUM(tvam),0) as tvam')
+                ->first();
+        }
+
         return view('moadianyar::back.dashboard.index', [
             'stats'        => $stats,
             'chart'        => $chart,
@@ -64,6 +96,8 @@ class DashboardController extends Controller
             'hasKeyCert'   => $hasKeyCert,
             'deadlineDays' => $deadlineDays,
             'unresolved'   => $unresolved,
+            'urgent'       => $urgent,
+            'monthTotals'  => $monthTotals,
         ]);
     }
 }

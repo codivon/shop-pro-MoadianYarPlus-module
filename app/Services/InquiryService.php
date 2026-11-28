@@ -61,6 +61,7 @@ class InquiryService
 
         $invoices = MoadianInvoice::query()
             ->where('status', MoadianInvoice::STATUS_PENDING)
+            ->where('environment', MoadianSetting::environment())
             ->whereNotNull('uid')
             ->where('sent_at', '<', now()->subMinutes($afterMinutes))
             ->orderBy('sent_at')

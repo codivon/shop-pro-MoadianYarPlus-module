@@ -7,7 +7,9 @@
 @section('title', 'گزارش اجراهای مودیان‌یار')
 
 @push('styles')
-    <link rel="stylesheet" href="{{ module_asset('MoadianYar', 'css/my-admin.css') }}?v=1.0.0">
+    <link rel="stylesheet" href="{{ module_asset('MoadianYar', 'css/my-admin.css') }}?v=1.1.0">
+    <link rel="stylesheet" href="{{ module_asset('MoadianYar', 'css/vendor/persian-datepicker.min.css') }}?v=1.2.0">
+    <link rel="stylesheet" href="{{ module_asset('MoadianYar', 'css/my-datepicker.css') }}?v=1.1.0">
 @endpush
 
 @section('content')
@@ -40,6 +42,11 @@
                     <option value="warn" @if (($levelFilter ?? '') === 'warn') selected @endif>هشدار</option>
                     <option value="error" @if (($levelFilter ?? '') === 'error') selected @endif>خطا</option>
                 </select>
+                <span class="my-date-range">
+                    <input type="text" name="j_from" value="{{ $jFrom }}" data-pdp dir="ltr" class="my-input my-input--sm my-mono" style="width: 110px;" placeholder="از تاریخ">
+                    <span class="my-date-sep">تا</span>
+                    <input type="text" name="j_to" value="{{ $jTo }}" data-pdp dir="ltr" class="my-input my-input--sm my-mono" style="width: 110px;" placeholder="تا تاریخ">
+                </span>
                 <button type="submit" class="my-btn my-btn--primary my-btn--sm"><i class="fas fa-filter"></i> اعمال</button>
             </form>
 
@@ -96,3 +103,10 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+    <script src="{{ module_asset('MoadianYar', 'js/vendor/jquery.min.js') }}?v=3.7.1"></script>
+    <script src="{{ module_asset('MoadianYar', 'js/vendor/persian-date.min.js') }}?v=1.1.0"></script>
+    <script src="{{ module_asset('MoadianYar', 'js/vendor/persian-datepicker.min.js') }}?v=1.2.0"></script>
+    <script src="{{ module_asset('MoadianYar', 'js/my-pickers.js') }}?v=1.1.0"></script>
+@endpush

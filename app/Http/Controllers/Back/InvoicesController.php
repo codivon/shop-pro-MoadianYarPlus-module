@@ -12,6 +12,7 @@ use Modules\MoadianYar\Services\AiAssistantService;
 use Modules\MoadianYar\Services\ErrorCatalog;
 use Modules\MoadianYar\Services\InvoiceService;
 use Modules\MoadianYar\Services\InquiryService;
+use Modules\MoadianYar\Support\JalaliDate;
 use Throwable;
 
 class InvoicesController extends Controller
@@ -25,6 +26,28 @@ class InvoicesController extends Controller
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->input('status')))
             ->when($request->filled('environment'), fn ($q) => $q->where('environment', $request->input('environment')))
             ->when($request->filled('order_id'), fn ($q) => $q->where('order_id', (int) $request->input('order_id')))
+            // فیلتر بازهٔ تاریخ شمسی (مبدأ صدور = created_at) — مبنای تهران
+            // فقط j_to هم پذیرفته می‌شود (آن روز به‌تنهایی)
+            ->when($request->filled('j_from') || $request->filled('j_to'), function ($q) use ($request) {
+                $from = JalaliDate::parseJalali((string) $request->input('j_from'));
+                $to = JalaliDate::parseJalali((string) $request->input('j_to'));
+
+                if ($from === null && $to !== null) {
+                    $from = $to;
+                }
+
+                if ($from !== null) {
+                    if ($to === null) {
+                        $to = $from;
+                    }
+
+                    $bounds = JalaliDate::jalaliRangeBounds($from[0], $from[1], $from[2], $to[0], $to[1], $to[2]);
+
+                    if ($bounds !== null) {
+                        $q->whereBetween('created_at', [$bounds['start'], $bounds['end']]);
+                    }
+                }
+            })
             ->orderByDesc('id')
             ->paginate(20)
             ->withQueryString();
@@ -36,6 +59,8 @@ class InvoicesController extends Controller
             'statusLabels'      => MoadianInvoice::STATUS_LABELS,
             'moadianOn'         => MoadianSetting::enabled('moadian_enabled'),
             'autoSendOn'        => MoadianSetting::enabled('auto_send_enabled'),
+            'jFrom'             => (string) $request->input('j_from', ''),
+            'jTo'               => (string) $request->input('j_to', ''),
         ]);
     }
 
@@ -71,6 +96,9 @@ class InvoicesController extends Controller
             'aiAvailable' => AiAssistantService::available(),
             'metaPayload' => $invoice->meta['payload'] ?? null,
             'validation'  => $invoice->meta['validation'] ?? null,
+            'referencing' => $invoice->referencingInvoices()->orderByDesc('id')->limit(10)->get(),
+            'isEditableCorrection' => $invoice->ins === '2'
+                && in_array($invoice->status, [MoadianInvoice::STATUS_DRAFT, MoadianInvoice::STATUS_FAILED], true),
         ]);
     }
 
@@ -278,6 +306,186 @@ class InvoicesController extends Controller
             MoadianLog::record('inquiry', 'خطای استعلام انبوه دستی: '.$e->getMessage(), 'error');
 
             return back()->with('toast-error', 'استعلام انبوه ناموفق بود — خطای غیرمنتظره در سرور.');
+        }
+    }
+
+    /* ==================== فاز ۲ — برگشت/اصلاحیه/دسته‌جمعی ==================== */
+
+    /**
+     * پیش‌نویس برگشت از فروش (ins=4) — کامل (بدون ردیف) یا جزئی (rows[itemId][am]).
+     */
+    public function createReturn(Request $request, MoadianInvoice $invoice)
+    {
+        try {
+            $rowPlan = null;
+            $rows = $request->input('rows');
+
+            if (is_array($rows) && $rows !== []) {
+                $rowPlan = [];
+
+                foreach ($rows as $itemId => $payload) {
+                    // نرمال‌سازی ارقام فارسی/جداکننده‌ها — (float) روی ارقام فارسی صفر می‌دهد
+                    $am = (float) \Modules\MoadianYar\Support\JalaliDate::latin(
+                        str_replace([',', '،', '٬', ' ', '‌'], '', trim((string) (is_array($payload) ? ($payload['am'] ?? 0) : $payload)))
+                    );
+
+                    if ($am > 0) {
+                        $rowPlan[] = ['item_id' => (int) $itemId, 'am' => $am];
+                    }
+                }
+
+                if ($rowPlan === []) {
+                    return back()->with('toast-error', 'برای برگشت جزئی، تعداد حداقل یک ردیف را وارد کنید؛ اگر همهٔ ردیف‌ها خالی باشند برگشت کامل انجام می‌شود.');
+                }
+            }
+
+            $result = app(InvoiceService::class)->createReturnForInvoice($invoice, $rowPlan);
+
+            if ($result['ok'] && ($result['invoice'] ?? null) instanceof MoadianInvoice) {
+                return redirect()
+                    ->route('admin.moadian.invoices.show', $result['invoice']->id)
+                    ->with('toast-success', $result['message'] ?? 'پیش‌نویس برگشت ساخته شد.');
+            }
+
+            return back()->with('toast-error', 'ساخت برگشت ناموفق بود: '.($result['message'] ?? 'خطای ناشناخته'));
+        } catch (Throwable $e) {
+            MoadianLog::record('draft', 'خطای کنترلر برگشت صورتحساب #'.$invoice->id.': '.$e->getMessage(), 'error', $invoice->id, $invoice->order_id);
+
+            return back()->with('toast-error', 'ساخت برگشت ناموفق بود — خطای غیرمنتظره در سرور.');
+        }
+    }
+
+    /** پیش‌نویس اصلاحیه (ins=2) — نسخهٔ قابل ویرایشِ مرجع */
+    public function createCorrection(MoadianInvoice $invoice)
+    {
+        try {
+            $result = app(InvoiceService::class)->createCorrectionForInvoice($invoice);
+
+            if ($result['ok'] && ($result['invoice'] ?? null) instanceof MoadianInvoice) {
+                return redirect()
+                    ->route('admin.moadian.invoices.show', $result['invoice']->id)
+                    ->with('toast-success', $result['message'] ?? 'پیش‌نویس اصلاحیه ساخته شد.');
+            }
+
+            return back()->with('toast-error', 'ساخت اصلاحیه ناموفق بود: '.($result['message'] ?? 'خطای ناشناخته'));
+        } catch (Throwable $e) {
+            MoadianLog::record('draft', 'خطای کنترلر اصلاحیه صورتحساب #'.$invoice->id.': '.$e->getMessage(), 'error', $invoice->id, $invoice->order_id);
+
+            return back()->with('toast-error', 'ساخت اصلاحیه ناموفق بود — خطای غیرمنتظره در سرور.');
+        }
+    }
+
+    /** ویرایش ردیف‌های اصلاحیه — بازمحاسبهٔ زنجیرهٔ رسمی */
+    public function updateItems(Request $request, MoadianInvoice $invoice)
+    {
+        try {
+            $items = $request->input('items');
+
+            if (! is_array($items) || $items === []) {
+                return back()->with('toast-error', 'هیچ تغییری ارسال نشد.');
+            }
+
+            $normalized = [];
+
+            foreach ($items as $itemId => $payload) {
+                if (! is_array($payload)) {
+                    continue;
+                }
+
+                $normalized[] = [
+                    'item_id' => (int) $itemId,
+                    'am'      => $payload['am'] ?? 0,
+                    'fee'     => $payload['fee'] ?? 0,
+                    'dis'     => $payload['dis'] ?? 0,
+                    'vra'     => $payload['vra'] ?? null,
+                ];
+            }
+
+            $result = app(InvoiceService::class)->updateCorrectionItems($invoice, $normalized);
+
+            if ($result['ok']) {
+                return back()->with('toast-success', $result['message'] ?? 'ردیف‌ها ویرایش شد.');
+            }
+
+            return back()->with('toast-error', 'ویرایش ناموفق بود: '.($result['message'] ?? 'خطای ناشناخته'));
+        } catch (Throwable $e) {
+            MoadianLog::record('validate', 'خطای کنترلر ویرایش اصلاحیه #'.$invoice->id.': '.$e->getMessage(), 'error', $invoice->id, $invoice->order_id);
+
+            return back()->with('toast-error', 'ویرایش ردیف‌ها ناموفق بود — خطای غیرمنتظره در سرور.');
+        }
+    }
+
+    /**
+     * ارسال دسته‌جمعی — ids[] (حداکثر سقف تنظیمات، پیش‌فرض ۱۵).
+     * هر صورتحساب جداگانه ارسال و نتیجه‌اش جمع‌بندی می‌شود؛ شکست یکی ادامهٔ بقیه را نمی‌شکند.
+     */
+    public function batchSend(Request $request)
+    {
+        try {
+            $ids = array_values(array_filter(array_map('intval', (array) $request->input('ids', []))));
+
+            if ($ids === []) {
+                return back()->with('toast-error', 'هیچ صورتحسابی انتخاب نشده است — با چک‌باکس انتخاب کنید.');
+            }
+
+            $limit = max(1, min(50, (int) MoadianSetting::get('batch_send_size', '15')));
+
+            if (count($ids) > $limit) {
+                return back()->with('toast-error', 'حداکثر '.$limit.' صورتحساب در هر اجرای دسته‌جمعی قابل ارسال است — انتخاب را کم کنید.');
+            }
+
+            $service = app(InvoiceService::class);
+            $sent = 0;
+            $skipped = 0;
+            $failed = 0;
+            $firstError = '';
+
+            // ⚠️ فقط صورتحساب‌های محیط فعال — ارسال به نقطهٔ پایانی محیط جاری
+            // (سندباکس به سندباکس، عملیاتی به عملیاتی؛ گارد دوم در InvoiceService هم هست)
+            foreach (MoadianInvoice::query()
+                ->whereIn('id', $ids)
+                ->where('environment', MoadianSetting::environment())
+                ->get() as $invoice) {
+                if (! $invoice->canSend()) {
+                    $skipped++;
+                    continue;
+                }
+
+                $result = $service->sendInvoice($invoice);
+
+                if ($result['ok']) {
+                    $sent++;
+                } else {
+                    $failed++;
+                    $firstError = $firstError === '' ? mb_substr((string) ($result['message'] ?? ''), 0, 180) : $firstError;
+                }
+            }
+
+            $summary = 'ارسال دسته‌جمعی: '.$sent.' تحویل شد';
+
+            if ($skipped > 0) {
+                $summary .= ' — '.$skipped.' واجد ارسال نبود';
+            }
+
+            if ($failed > 0) {
+                $summary .= ' — '.$failed.' ناموفق';
+            }
+
+            MoadianLog::record('send', $summary.' ('.count($ids).' انتخاب).', $failed > 0 ? 'warn' : 'success');
+
+            if ($sent === 0 && $failed === 0) {
+                return back()->with('toast-info', $summary.' — هیچ صورتحسابی واجد ارسال نبود.');
+            }
+
+            if ($failed > 0) {
+                return back()->with('toast-error', $summary.' — نخستین خطا: '.$firstError);
+            }
+
+            return back()->with('toast-success', $summary.'.');
+        } catch (Throwable $e) {
+            MoadianLog::record('send', 'خطای ارسال دسته‌جمعی: '.$e->getMessage(), 'error');
+
+            return back()->with('toast-error', 'ارسال دسته‌جمعی ناموفق بود — خطای غیرمنتظره در سرور.');
         }
     }
 }

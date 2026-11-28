@@ -47,10 +47,18 @@ class InvoiceValidator
             }
         }
 
-        // فیلدهای مبالغ و نوع — فقط برای صورتحساب اصلی (ins=1) اجباری‌اند؛
-        // ابطالی (ins=3) طبق دستورالعمل بدون مبالغ و بدون inty/inp ارسال می‌شود
+        // نوع/الگو — فقط صورتحساب اصلی (ins=1)؛ در صورتحساب‌های مرجع «خارج از الگو»
         if ($ins === '1') {
-            foreach (['inty', 'inp', 'tprdis', 'tadis', 'tvam', 'todam', 'tbill'] as $field) {
+            foreach (['inty', 'inp'] as $field) {
+                if (! isset($header[$field]) || $header[$field] === '' || $header[$field] === null) {
+                    $errors[] = 'فیلد اجباری سرصورتحساب «'.$field.'» خالی است.';
+                }
+            }
+        }
+
+        // مبالغ — برای اصلی، اصلاحیه و برگشت اجباری؛ فقط ابطالی مبالغ ندارد
+        if (in_array($ins, ['1', '2', '4'], true)) {
+            foreach (['tprdis', 'tadis', 'tvam', 'todam', 'tbill'] as $field) {
                 if (! isset($header[$field]) || $header[$field] === '' || $header[$field] === null) {
                     $errors[] = 'فیلد اجباری سرصورتحساب «'.$field.'» خالی است.';
                 }

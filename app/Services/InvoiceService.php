@@ -8,6 +8,7 @@ use Modules\MoadianYar\Models\MoadianInvoice;
 use Modules\MoadianYar\Models\MoadianInvoiceItem;
 use Modules\MoadianYar\Models\MoadianLog;
 use Modules\MoadianYar\Models\MoadianSetting;
+use Modules\MoadianYar\Support\JalaliDate;
 
 /**
  * موتور اصلی مودیان‌یار — چرخهٔ کامل صورتحساب الکترونیکی.
@@ -205,6 +206,11 @@ class InvoiceService
         try {
             if (! in_array($invoice->status, MoadianInvoice::SENDABLE, true)) {
                 return ['ok' => false, 'message' => 'این صورتحساب در وضعیت «'.$invoice->statusLabel().'» قابل ارسال نیست.'];
+            }
+
+            // ⚠️ گارد محیط — صورتحساب سندباکس هرگز به سامانهٔ عملیاتی نمی‌رود و برعکس
+            if ($invoice->environment !== MoadianSetting::environment()) {
+                return ['ok' => false, 'message' => 'محیط صورتحساب («'.($invoice->environment === 'live' ? 'عملیاتی' : 'سندباکس').'») با محیط فعال تنظیمات («'.(MoadianSetting::environment() === 'live' ? 'عملیاتی' : 'سندباکس').'») نمی‌خواند — ابتدا محیط ارسال را در تنظیمات عوض کنید.'];
             }
 
             if ($invoice->attempts >= max(1, (int) MoadianSetting::get('max_send_attempts', '5'))) {
@@ -463,6 +469,357 @@ class InvoiceService
         }
     }
 
+    /* ==================== برگشت از فروش و اصلاحیه (فاز ۲) ==================== */
+
+    /**
+     * پیش‌نویس برگشت از فروش (ins=4) برای صورتحساب ثبت‌موفق.
+     *
+     * مبلغ‌ها طبق دستورالعمل «مثبت»‌اند — اثر منفی مالی از خود موضوع برگشت (ins=4)
+     * اعمال می‌شود؛ irtaxid = taxid صورتحساب مرجع.
+     *
+     * @param  MoadianInvoice  $original  صورتحساب مرجع (ثبت‌موفق)
+     * @param  array<int, array{item_id: int, am: float|int}>|null  $rowPlan
+     *   null = برگشت کامل همهٔ ردیف‌ها؛ آرایه = برگشت جزئی به تعداد داده‌شده
+     *   (تخفیف به‌تناسب تعداد، قطع نه گرد).
+     * @return array{ok: bool, message: string, invoice?: MoadianInvoice}
+     */
+    public function createReturnForInvoice(MoadianInvoice $original, ?array $rowPlan = null): array
+    {
+        try {
+            if (! $original->canReturn()) {
+                return ['ok' => false, 'message' => 'فقط صورتحساب اصلیِ ثبت‌موفق قابل برگشت است.'];
+            }
+
+            $original->loadMissing('items');
+
+            if ($original->items->isEmpty()) {
+                return ['ok' => false, 'message' => 'صورتحساب مرجع ردیفی ندارد.'];
+            }
+
+            $this->assertConfigured();
+
+            $plan = [];
+
+            if ($rowPlan === null) {
+                foreach ($original->items as $item) {
+                    $plan[] = ['item' => $item, 'am' => (float) $item->am];
+                }
+            } else {
+                $byId = $original->items->keyBy('id');
+
+                foreach ($rowPlan as $row) {
+                    $item = $byId->get((int) ($row['item_id'] ?? 0));
+
+                    if ($item === null) {
+                        return ['ok' => false, 'message' => 'ردیف مرجع یافت نشد (#'.($row['item_id'] ?? '-').').'];
+                    }
+
+                    $am = (float) ($row['am'] ?? 0);
+
+                    if ($am <= 0) {
+                        return ['ok' => false, 'message' => 'تعداد برگشت ردیف «'.mb_substr((string) $item->sstt, 0, 40).'» باید مثبت باشد.'];
+                    }
+
+                    if ($am > (float) $item->am + 1e-6) {
+                        return ['ok' => false, 'message' => 'تعداد برگشت ردیف «'.mb_substr((string) $item->sstt, 0, 40).'» از مقدار اصلی بیشتر است.'];
+                    }
+
+                    $plan[] = ['item' => $item, 'am' => $am];
+                }
+
+                if ($plan === []) {
+                    return ['ok' => false, 'message' => 'هیچ ردیفی برای برگشت انتخاب نشده است.'];
+                }
+            }
+
+            $body = [];
+            $tprdis = 0;
+            $tdis = 0;
+            $tadis = 0;
+            $tvam = 0;
+            $tbill = 0;
+            $notes = [];
+
+            foreach ($plan as $entry) {
+                $item = $entry['item'];
+                $am = (float) $entry['am'];
+                $originalAm = (float) $item->am;
+
+                // تخفیف تناسبی — قطع (نه گرد) به‌تناسب تعداد برگشتی
+                $dis = $originalAm > 0 ? InvoiceMapper::trunc(((int) $item->dis) * $am / $originalAm) : 0;
+
+                $prdis = InvoiceMapper::trunc($am * (float) $item->fee);
+                $adis = $prdis - $dis;
+                $vam = InvoiceMapper::trunc($adis * (float) $item->vra / 100);
+                $tsstam = $adis + $vam;
+
+                if ($adis < 0 || $tsstam < 0) {
+                    return ['ok' => false, 'message' => 'مبلغ برگشت ردیف «'.mb_substr((string) $item->sstt, 0, 40).'» منفی شد — تعداد یا تخفیف را کمتر کنید.'];
+                }
+
+                $body[] = [
+                    'sstid' => $item->sstid,
+                    'sstt' => $item->sstt,
+                    'am' => $am,
+                    'mu' => $item->mu,
+                    'fee' => (float) $item->fee,
+                    'prdis' => $prdis,
+                    'dis' => $dis,
+                    'adis' => $adis,
+                    'vra' => (float) $item->vra,
+                    'vam' => $vam,
+                    'tsstam' => $tsstam,
+                    'product_id' => $item->product_id,
+                    'item_type' => $item->item_type,
+                ];
+
+                $tprdis += $prdis;
+                $tdis += $dis;
+                $tadis += $adis;
+                $tvam += $vam;
+                $tbill += $tsstam;
+
+                if ($am < $originalAm) {
+                    $notes[] = 'برگشت جزئی ردیف «'.mb_substr((string) $item->sstt, 0, 40).'» — '.$am.' از '.$originalAm.'.';
+                }
+            }
+
+            $returnInvoice = new MoadianInvoice([
+                'order_id' => $original->order_id,
+                'environment' => $original->environment,
+                'inty' => $original->inty,      // نمایشی — در payload برگشت ارسال نمی‌شود
+                'ins' => '4',
+                'inp' => $original->inp,        // نمایشی
+                'irtaxid' => $original->taxid,
+                'tprdis' => $tprdis,
+                'tdis' => $tdis,
+                'tadis' => $tadis,
+                'tvam' => $tvam,
+                'todam' => 0,
+                'tbill' => $tbill,
+                'status' => MoadianInvoice::STATUS_DRAFT,
+                'meta' => [
+                    'origin' => 'return-of-'.$original->id,
+                    'notes' => array_merge($notes, ['صورتحساب برگشت از فروش برای صورتحساب #'.$original->id.' — مبلغ‌ها مثبت‌اند؛ اثر مالی از موضوع برگشت (ins=4) اعمال می‌شود.']),
+                    'payments' => [],
+                ],
+            ]);
+            $returnInvoice->save();
+
+            $this->persistItems($returnInvoice, $body);
+
+            MoadianLog::record('draft', 'پیش‌نویس برگشت از فروش (#'.$returnInvoice->id.') برای صورتحساب #'.$original->id.' ساخته شد — مجموع '.number_format($tbill).' ریال.', 'info', $returnInvoice->id, $original->order_id);
+
+            return ['ok' => true, 'message' => 'پیش‌نویس برگشت از فروش ساخته شد — اعتبارسنجی و ارسال کنید.', 'invoice' => $returnInvoice];
+        } catch (\Throwable $e) {
+            MoadianLog::record('draft', 'ساخت برگشت از فروش برای صورتحساب #'.$original->id.' ناموفق: '.$e->getMessage(), 'error', null, $original->order_id);
+
+            return ['ok' => false, 'message' => $e->getMessage()];
+        }
+    }
+
+    /**
+     * پیش‌نویس اصلاحیه (ins=2) — نسخهٔ قابل ویرایشِ ردیف‌های صورتحساب ثبت‌موفق.
+     *
+     * اصلاحیه در سامانه مودیان «جایگزینِ» محتوای مرجع است: ادمین ردیف‌ها را ویرایش
+     * می‌کند (تعداد/مبلغ واحد/تخفیف/نرخ) و سامانه اختلاف را با مرجع اعمال می‌کند.
+     * ویرایش ردیف‌ها با updateCorrectionItems انجام می‌شود.
+     *
+     * @return array{ok: bool, message: string, invoice?: MoadianInvoice}
+     */
+    public function createCorrectionForInvoice(MoadianInvoice $original): array
+    {
+        try {
+            if (! $original->canCorrect()) {
+                return ['ok' => false, 'message' => 'فقط صورتحساب اصلیِ ثبت‌موفق قابل اصلاح است.'];
+            }
+
+            $original->loadMissing('items');
+
+            if ($original->items->isEmpty()) {
+                return ['ok' => false, 'message' => 'صورتحساب مرجع ردیفی ندارد.'];
+            }
+
+            $this->assertConfigured();
+
+            $correction = new MoadianInvoice([
+                'order_id' => $original->order_id,
+                'environment' => $original->environment,
+                'inty' => $original->inty,      // نمایشی — در payload اصلاحیه ارسال نمی‌شود
+                'ins' => '2',
+                'inp' => $original->inp,        // نمایشی
+                'irtaxid' => $original->taxid,
+                'tprdis' => (int) $original->tprdis,
+                'tdis' => (int) $original->tdis,
+                'tadis' => (int) $original->tadis,
+                'tvam' => (int) $original->tvam,
+                'todam' => 0,
+                'tbill' => (int) $original->tbill,
+                'status' => MoadianInvoice::STATUS_DRAFT,
+                'meta' => [
+                    'origin' => 'correction-of-'.$original->id,
+                    'notes' => ['پیش‌نویس اصلاحیه برای صورتحساب #'.$original->id.' — ردیف‌ها را ویرایش و سپس اعتبارسنجی/ارسال کنید.'],
+                    'payments' => [],
+                ],
+            ]);
+            $correction->save();
+
+            $body = [];
+
+            foreach ($original->items as $item) {
+                $body[] = [
+                    'sstid' => $item->sstid,
+                    'sstt' => $item->sstt,
+                    'am' => (float) $item->am,
+                    'mu' => $item->mu,
+                    'fee' => (float) $item->fee,
+                    'prdis' => (int) $item->prdis,
+                    'dis' => (int) $item->dis,
+                    'adis' => (int) $item->adis,
+                    'vra' => (float) $item->vra,
+                    'vam' => (int) $item->vam,
+                    'tsstam' => (int) $item->tsstam,
+                    'product_id' => $item->product_id,
+                    'item_type' => $item->item_type,
+                ];
+            }
+
+            $this->persistItems($correction, $body);
+
+            MoadianLog::record('draft', 'پیش‌نویس اصلاحیه (#'.$correction->id.') برای صورتحساب #'.$original->id.' ساخته شد — ردیف‌ها قابل ویرایش‌اند.', 'info', $correction->id, $original->order_id);
+
+            return ['ok' => true, 'message' => 'پیش‌نویس اصلاحیه ساخته شد — ردیف‌ها را ویرایش کنید.', 'invoice' => $correction];
+        } catch (\Throwable $e) {
+            MoadianLog::record('draft', 'ساخت اصلاحیه برای صورتحساب #'.$original->id.' ناموفق: '.$e->getMessage(), 'error', null, $original->order_id);
+
+            return ['ok' => false, 'message' => $e->getMessage()];
+        }
+    }
+
+    /**
+     * ویرایش ردیف‌های اصلاحیه — بازمحاسبهٔ کامل زنجیرهٔ حسابی رسمی (R4–R9).
+     *
+     * ورودی برای هر ردیف: am (تعداد)، fee (مبلغ واحد)، dis (تخفیف ردیف)، vra (نرخ ٪).
+     * زنجیره: prdis = trunc(am×fee) · adis = prdis−dis · vam = trunc(adis×vra/100)
+     * · tsstam = adis+vam — و جمع سرصورتحساب از ردیف‌ها بازمحاسبه می‌شود.
+     *
+     * @param  array<int, array{id?: int, item_id?: int, am: float|string, fee: float|string, dis?: float|string|null, vra?: float|string|null}>  $items
+     * @return array{ok: bool, message: string}
+     */
+    public function updateCorrectionItems(MoadianInvoice $invoice, array $items): array
+    {
+        try {
+            if ($invoice->ins !== '2' || ! in_array($invoice->status, [MoadianInvoice::STATUS_DRAFT, MoadianInvoice::STATUS_FAILED], true)) {
+                return ['ok' => false, 'message' => 'ویرایش ردیف‌ها فقط برای اصلاحیهٔ پیش‌نویس/رد‌شده ممکن است.'];
+            }
+
+            $invoice->loadMissing('items');
+            $byId = $invoice->items->keyBy('id');
+
+            if ($items === []) {
+                return ['ok' => false, 'message' => 'هیچ ردیفی برای ویرایش ارسال نشده است.'];
+            }
+
+            $changed = 0;
+
+            foreach ($items as $row) {
+                $itemId = (int) ($row['item_id'] ?? ($row['id'] ?? 0));
+                $item = $byId->get($itemId);
+
+                if ($item === null) {
+                    return ['ok' => false, 'message' => 'ردیف یافت نشد (#'.$itemId.') — صفحه را بازخوانی کنید.'];
+                }
+
+                // ⚠️ نرمال‌سازی ورودی کاربر — ارقام فارسی/عربی و جداکننده‌های فارسی
+                // (تبدیل مستقیم (float) روی '۱۰۰٬۰۰۰' صفر می‌دهد و مبلغ را بی‌صدا صفر می‌کند!)
+                $normalize = fn ($value) => JalaliDate::latin(
+                    str_replace([',', '،', '٬', ' ', '‌'], '', trim((string) $value))
+                );
+
+                $am = (float) ($normalize($row['am'] ?? 0) ?: 0);
+                $fee = (float) ($normalize($row['fee'] ?? 0) ?: 0);
+                $dis = (float) ($normalize($row['dis'] ?? 0) ?: 0);
+                $vraRaw = $normalize($row['vra'] ?? '');
+                $vra = $vraRaw !== '' ? (float) $vraRaw : (float) $item->vra;
+
+                if ($am <= 0) {
+                    return ['ok' => false, 'message' => 'تعداد ردیف «'.mb_substr((string) $item->sstt, 0, 40).'» باید مثبت باشد.'];
+                }
+
+                if ($fee < 0 || $dis < 0) {
+                    return ['ok' => false, 'message' => 'مبلغ واحد یا تخفیف ردیف «'.mb_substr((string) $item->sstt, 0, 40).'» نمی‌تواند منفی باشد.'];
+                }
+
+                if ($vra < 0 || $vra > 100) {
+                    return ['ok' => false, 'message' => 'نرخ مالیات ردیف «'.mb_substr((string) $item->sstt, 0, 40).'» باید بین ۰ تا ۱۰۰ باشد.'];
+                }
+
+                $prdis = InvoiceMapper::trunc($am * $fee);
+                $disInt = min((int) floor($dis), $prdis);
+                $adis = $prdis - $disInt;
+                $vam = InvoiceMapper::trunc($adis * $vra / 100);
+                $tsstam = $adis + $vam;
+
+                $item->am = InvoiceMapper::floor8($am);
+                $item->fee = InvoiceMapper::floor8($fee);
+                $item->prdis = $prdis;
+                $item->dis = $disInt;
+                $item->adis = $adis;
+                $item->vra = $vra;
+                $item->vam = $vam;
+                $item->tsstam = $tsstam;
+                $item->save();
+
+                $changed++;
+            }
+
+            // بازمحاسبهٔ جمع سرصورتحساب از ردیف‌ها (R10)
+            $invoice->tprdis = (int) $invoice->items()->sum('prdis');
+            $invoice->tdis = (int) $invoice->items()->sum('dis');
+            $invoice->tadis = (int) $invoice->items()->sum('adis');
+            $invoice->tvam = (int) $invoice->items()->sum('vam');
+            $invoice->todam = 0;
+            $invoice->tbill = (int) $invoice->items()->sum('tsstam');
+
+            // payload قبلی باطل — اعتبارسنجی بعدی از نو می‌سازد
+            $meta = (array) $invoice->meta;
+            unset($meta['payload'], $meta['validation']);
+            $invoice->meta = $meta;
+            $invoice->save();
+
+            MoadianLog::record('validate', $changed.' ردیف اصلاحیه #'.$invoice->id.' ویرایش و بازمحاسبه شد — مجموع جدید '.number_format($invoice->tbill).' ریال.', 'info', $invoice->id, $invoice->order_id);
+
+            return ['ok' => true, 'message' => $changed.' ردیف ویرایش و بازمحاسبه شد.'];
+        } catch (\Throwable $e) {
+            MoadianLog::record('validate', 'ویرایش اصلاحیه #'.$invoice->id.' ناموفق: '.$e->getMessage(), 'error', $invoice->id, $invoice->order_id);
+
+            return ['ok' => false, 'message' => $e->getMessage()];
+        }
+    }
+
+    /** ذخیرهٔ بدنهٔ آمادهٔ ردیف‌ها برای یک پیش‌نویس — ابزار مشترک برگشت/اصلاحیه */
+    protected function persistItems(MoadianInvoice $invoice, array $body): void
+    {
+        foreach ($body as $line) {
+            MoadianInvoiceItem::query()->create([
+                'moadian_invoice_id' => $invoice->id,
+                'sstid' => (string) $line['sstid'],
+                'sstt' => (string) $line['sstt'],
+                'am' => (float) $line['am'],
+                'mu' => $line['mu'],
+                'fee' => (float) $line['fee'],
+                'prdis' => (int) $line['prdis'],
+                'dis' => (int) $line['dis'],
+                'adis' => (int) $line['adis'],
+                'vra' => (float) $line['vra'],
+                'vam' => (int) $line['vam'],
+                'tsstam' => (int) $line['tsstam'],
+                'product_id' => $line['product_id'],
+                'item_type' => (string) $line['item_type'],
+            ]);
+        }
+    }
+
     /* ==================== درونی ==================== */
 
     /**
@@ -495,6 +852,7 @@ class InvoiceService
         }
 
         $isCancellation = $invoice->ins === '3';
+        $isReferring = $invoice->ins === '2' || $invoice->ins === '4';
 
         if ($isCancellation) {
             // ─── ابطالی — هدر مینیمال، بدنه/پرداخت خالی ───
@@ -510,7 +868,45 @@ class InvoiceService
             return ['header' => $header, 'body' => [], 'payments' => []];
         }
 
-        // ─── صورتحساب اصلی (و اصلاحی/برگشت — فاز ۲) ───
+        if ($isReferring) {
+            // ─── اصلاحیه (ins=2) / برگشت از فروش (ins=4) ───
+            // فیلدهای هویتی مینیمال + مبالغ (مبلغ‌های خود صورتحساب)؛ بدون
+            // inty/inp/setm (هشدار ۱۴۰۰۴/۱۴۰۰۷) و بدون فیلدهای خریدار (§7-8)
+            $header = [
+                'taxid' => $invoice->taxid,
+                'indatim' => $indatim,
+                'inno' => $invoice->inno,
+                'irtaxid' => $invoice->irtaxid,
+                'ins' => (int) $invoice->ins,
+                'tins' => (string) MoadianSetting::get('seller_tins', ''),
+                'tprdis' => (int) $invoice->tprdis,
+                'tdis' => (int) $invoice->tdis,
+                'tadis' => (int) $invoice->tadis,
+                'tvam' => (int) $invoice->tvam,
+                'todam' => (int) $invoice->todam,
+                'tbill' => (int) $invoice->tbill,
+            ];
+
+            $body = $invoice->items->map(function (MoadianInvoiceItem $item) {
+                return [
+                    'sstid' => $item->sstid,
+                    'sstt' => $item->sstt,
+                    'am' => (float) $item->am,
+                    'mu' => $item->mu !== null ? (int) $item->mu : null,
+                    'fee' => (float) $item->fee,
+                    'prdis' => (int) $item->prdis,
+                    'dis' => (int) $item->dis,
+                    'adis' => (int) $item->adis,
+                    'vra' => (float) $item->vra,
+                    'vam' => (int) $item->vam,
+                    'tsstam' => (int) $item->tsstam,
+                ];
+            })->values()->all();
+
+            return ['header' => $header, 'body' => $body, 'payments' => []];
+        }
+
+        // ─── صورتحساب اصلی (ins=1) ───
         $header = [
             'taxid' => $invoice->taxid,
             'indatim' => $indatim,
