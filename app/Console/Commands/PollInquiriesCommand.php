@@ -39,8 +39,9 @@ class PollInquiriesCommand extends Command
         cache([self::DUE_CACHE => now()->timestamp], now()->addMinutes(MoadianSetting::pollIntervalMinutes()));
 
         $this->components->info(sprintf(
-            'استعلام: %d صورتحساب بررسی شد — ارسال: %d — خطا: %d',
+            'استعلام: %d بررسی شد — اعتبارسنجی خودکار: %d — ارسال خودکار: %d — خطا: %d',
             $stats['inquired'],
+            $stats['validated'] ?? 0,
             $stats['sent'],
             $stats['errors']
         ));

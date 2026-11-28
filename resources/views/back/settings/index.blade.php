@@ -74,7 +74,7 @@
                     <label class="my-toggle">
                         <input type="checkbox" name="auto_send_enabled" value="1" @if ($settings['auto_send_enabled'] === '1') checked @endif>
                         <span class="my-toggle__track"></span>
-                        <span class="my-toggle__text"><b>ارسال خودکار</b><small>صورتحساب‌های صف‌شده با کرون به سامانه مودیان ارسال می‌شوند — ارسال دادهٔ مالیاتی تصمیم آگاهانهٔ شماست</small></span>
+                        <span class="my-toggle__text"><b>ارسال خودکار</b><small>زنجیرهٔ کامل: پیش‌نویس‌های سفارش‌محور خودکار اعتبارسنجی و داخل مهلت ارسال می‌شوند (کرون). پیش‌نویس‌های دستی/ویزارد همیشه دستی تأیید می‌شوند — ارسال دادهٔ مالیاتی تصمیم آگاهانهٔ شماست</small></span>
                     </label>
 
                     <label class="my-toggle">

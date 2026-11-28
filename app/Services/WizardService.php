@@ -260,6 +260,18 @@ class WizardService
                     $existing++;
                 } else {
                     $created++;
+
+                    // نشانگر منبع برای زنجیرهٔ خودکار (فاز ۵): پیش‌نویس ویزارد با
+                    // origin='wizard' هرگز خودکار اعتبارسنجی/ارسال نمی‌شود — اصل
+                    // مستند «هیچ ارسالی خودکار نیست» ویزارد حفظ می‌ماند
+                    $draft = $result['invoice'] ?? null;
+
+                    if ($draft instanceof MoadianInvoice) {
+                        $meta = is_array($draft->meta) ? $draft->meta : [];
+                        $meta['origin'] = 'wizard';
+                        $draft->meta = $meta;
+                        $draft->save();
+                    }
                 }
             } else {
                 $failed++;
