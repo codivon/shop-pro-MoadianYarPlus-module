@@ -21,15 +21,14 @@ return new class extends Migration
             Schema::create('moadian_yar_plus_goods', function (Blueprint $table) {
                 $table->id();
                 $table->string('sstid', 20)->unique();       // شناسه کالا/خدمت ۱۳ رقمی
-                $table->text('sstt');                        // شرح (Type)
+                $table->text('sstt');                        // شرح (Type) — TEXT در MySQL قابل ایندکس‌شدن بدون طول کلید نیست؛
+                                                             // جست‌وجو با LIKE '%%' است که ایندکس هم استفاده نمی‌کند
                 $table->string('shamsi_date', 20)->nullable();
                 $table->boolean('is_special')->default(false);   // خاص / عمومی
                 $table->boolean('is_taxable')->default(true);    // مشمول / معاف
                 $table->decimal('vat', 5, 2)->default(0);    // نرخ ارزش افزودهٔ رسمی
                 $table->text('description')->nullable();     // DescriptionOfID
                 $table->timestamps();
-
-                $table->index('sstt');
             });
         }
 

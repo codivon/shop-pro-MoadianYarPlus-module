@@ -4,6 +4,7 @@ namespace Modules\MoadianYarPlus\Providers;
 
 use Illuminate\Foundation\Support\Providers\RouteServiceProvider as ServiceProvider;
 use Illuminate\Support\Facades\Route;
+use Modules\MoadianYarPlus\Http\Middlewares\JsonResponses;
 
 /**
  * روت‌های پکیج مودیان‌یار پلاس.
@@ -29,6 +30,9 @@ class RouteServiceProvider extends ServiceProvider
     /** روت‌های ادمین — الگوی DigiPay/CustomerClub/Logistics/Accounting */
     protected function mapAdminRoutes(): void
     {
-        Route::middleware('web')->group(module_path($this->name, '/routes/admin.php'));
+        // JsonResponses: همهٔ درخواست‌های با Accept: application/json پاسخ JSON می‌گیرند
+        // (تبدیل back()->with('toast-…') به پاسخ یکسان) — فرانت‌اند با fetch کار می‌کند.
+        Route::middleware(['web', JsonResponses::class])
+            ->group(module_path($this->name, '/routes/admin.php'));
     }
 }

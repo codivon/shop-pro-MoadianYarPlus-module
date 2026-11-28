@@ -239,16 +239,29 @@ select.my-scope .my-input, .my-scope select.my-input { height: auto; }
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
-/* ---------- سوییچ ---------- */
-.my-scope .my-toggle { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border: 1px solid var(--my-line); border-radius: 12px; margin-bottom: 10px; cursor: pointer; transition: border-color .15s, background .15s; }
+/* ---------- سوییچ (بازنویسی‌شده — بدون منطق شکستهٔ RTL) ----------
+   دستگیره با inset-inline-start جابه‌جا می‌شود؛ در RTL خودکار از راست به چپ
+   حرکت می‌کند و دیگر از روی ترک بیرون نمی‌زند. */
+.my-scope .my-toggle { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--my-line); border-radius: 13px; margin-bottom: 10px; cursor: pointer; transition: border-color .15s, background .15s, box-shadow .15s; user-select: none; }
 .my-scope .my-toggle:hover { border-color: var(--my-green-200); background: var(--my-green-50); }
 .my-scope .my-toggle--lead { background: var(--my-green-50); border-color: var(--my-green-200); }
-.my-scope .my-toggle input { display: none; }
-.my-scope .my-toggle__track { width: 42px; height: 24px; flex: none; background: #d1d5db; border-radius: 999px; position: relative; transition: background .18s; }
-.my-scope .my-toggle__track::after { content: ''; position: absolute; top: 3px; inset-inline-start: 3px; width: 18px; height: 18px; background: #fff; border-radius: 50%; transition: transform .18s; box-shadow: 0 1px 3px rgba(0, 0, 0, .2); }
-[dir="rtl"] .my-scope .my-toggle__track::after { inset-inline-start: auto; inset-inline-end: 3px; transform: none; }
-[dir="rtl"] .my-scope .my-toggle input:checked + .my-toggle__track::after { transform: translateX(-18px); }
-.my-scope .my-toggle input:checked ~ .my-toggle__track { background: var(--my-green-700); }
+.my-scope .my-toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.my-scope .my-toggle__track { width: 46px; height: 26px; flex: none; background: #d4d9e0; border-radius: 999px; position: relative; transition: background .22s ease, box-shadow .22s ease; box-shadow: inset 0 1px 2px rgba(15, 23, 42, .12); }
+.my-scope .my-toggle__track::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    inset-inline-start: 3px;
+    width: 20px; height: 20px;
+    background: #fff;
+    border-radius: 50%;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .25), 0 1px 1px rgba(0, 0, 0, .08);
+    transition: inset-inline-start .22s cubic-bezier(.4, 0, .2, 1), background .22s;
+}
+.my-scope .my-toggle input:checked + .my-toggle__track { background: var(--my-green-700); box-shadow: inset 0 1px 2px rgba(4, 78, 56, .35); }
+.my-scope .my-toggle input:checked + .my-toggle__track::after { inset-inline-start: calc(100% - 23px); background: #ecfdf5; }
+.my-scope .my-toggle input:focus-visible + .my-toggle__track { box-shadow: 0 0 0 3px var(--my-green-100), inset 0 1px 2px rgba(15, 23, 42, .12); }
+.my-scope .my-toggle.is-off-disabled { opacity: .55; cursor: not-allowed; }
 .my-scope .my-toggle__text { display: flex; flex-direction: column; gap: 2px; }
 .my-scope .my-toggle__text b { font-size: 13.5px; }
 .my-scope .my-toggle__text small { color: var(--my-muted); font-size: 11.5px; line-height: 1.9; }
@@ -277,3 +290,76 @@ select.my-scope .my-input, .my-scope select.my-input { height: auto; }
 .my-scope .my-test-result.is-bad { color: var(--my-danger); }
 .my-scope .my-sandbox-warn { display: none; }
 .my-scope .my-sandbox-warn.is-visible { display: flex; }
+
+/* ---------- فیلد خطادار (اعتبارسنجی AJAX) ---------- */
+.my-scope .my-input--invalid { border-color: var(--my-danger) !important; background: #fffbfb; }
+.my-scope .my-input--invalid:focus { box-shadow: 0 0 0 3px #fecaca !important; }
+
+/* ---------- حالت ارسال (busy) ---------- */
+.my-scope .my-btn.is-busy { opacity: .8; pointer-events: none; position: relative; color: transparent !important; }
+.my-scope .my-btn.is-busy > i { opacity: 0; }
+.my-scope .my-btn.is-busy::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    inset-inline-start: calc(50% - 8px);
+    width: 16px; height: 16px;
+    margin-top: -8px;
+    border: 2px solid rgba(255, 255, 255, .45);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: my-spin .7s linear infinite;
+}
+.my-scope .my-btn--ghost.is-busy::after, .my-scope .my-btn.is-busy:not([class*="--primary"]):not([class*="--amber"]):not([class*="--danger"]):not([class*="--ghost"])::after { border-color: rgba(4, 120, 87, .3); border-top-color: var(--my-green-700); }
+@keyframes my-spin { to { transform: rotate(360deg); } }
+
+/* ---------- توست‌های مشترک (خارج از .my-scope — روی کل صفحه) ---------- */
+.my-toasts {
+    position: fixed;
+    bottom: 22px;
+    inset-inline-start: 22px;
+    z-index: 99999;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: min(420px, calc(100vw - 44px));
+    pointer-events: none;
+}
+.my-toast {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    width: max-content;
+    max-width: 100%;
+    background: #fff;
+    border: 1px solid var(--my-line, #e5e7eb);
+    border-inline-start: 4px solid #6b7280;
+    border-radius: 13px;
+    padding: 12px 14px;
+    font-size: 13px;
+    line-height: 1.9;
+    color: #1f2937;
+    box-shadow: 0 12px 34px rgba(15, 23, 42, .16);
+    pointer-events: auto;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity .24s ease, transform .24s ease;
+}
+.my-toast.is-in { opacity: 1; transform: translateY(0); }
+.my-toast.is-out { opacity: 0; transform: translateY(6px); }
+.my-toast__icon { flex: none; font-size: 15px; margin-top: 2px; }
+.my-toast__text { flex: 1; word-break: break-word; }
+.my-toast__close { flex: none; border: 0; background: transparent; color: #9ca3af; font-size: 17px; line-height: 1; cursor: pointer; padding: 0 2px; margin-inline-start: 2px; }
+.my-toast__close:hover { color: #4b5563; }
+.my-toast--success { border-inline-start-color: #15803d; }
+.my-toast--success .my-toast__icon { color: #15803d; }
+.my-toast--error { border-inline-start-color: #dc2626; }
+.my-toast--error .my-toast__icon { color: #dc2626; }
+.my-toast--warn { border-inline-start-color: #d97706; }
+.my-toast--warn .my-toast__icon { color: #d97706; }
+.my-toast--info { border-inline-start-color: #0f766e; }
+.my-toast--info .my-toast__icon { color: #0f766e; }
+@media (max-width: 576px) {
+    .my-toasts { bottom: 12px; inset-inline-start: 12px; }
+    .my-toast { width: 100%; }
+}

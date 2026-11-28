@@ -3,7 +3,7 @@
 @section('title', 'صدور دستی صورتحساب')
 
 @push('styles')
-    <link rel="stylesheet" href="{{ module_asset('MoadianYarPlus', 'css/my-admin.css') }}?v=1.2.0">
+    <link rel="stylesheet" href="{{ module_asset('MoadianYarPlus', 'css/my-admin.css') }}?v=1.4.0">
 @endpush
 
 @section('content')
@@ -161,6 +161,8 @@
 @endsection
 
 @push('scripts')
+
+    <script src="{{ module_asset('MoadianYarPlus', 'js/my-admin.js') }}?v=1.4.0"></script>
     {{-- الگوی ردیف — شاخص با __i__ جایگزین می‌شود و پس از حذف هرگز بازیافت نمی‌شود --}}
     <template id="my-item-tpl">
         <div data-row style="border: 1px solid var(--my-line, #e5e7eb); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px;">

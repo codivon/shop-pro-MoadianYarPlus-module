@@ -7,7 +7,7 @@
 @section('title', 'ماپینگ شناسه کالا و خدمات')
 
 @push('styles')
-    <link rel="stylesheet" href="{{ module_asset('MoadianYarPlus', 'css/my-admin.css') }}?v=1.1.0">
+    <link rel="stylesheet" href="{{ module_asset('MoadianYarPlus', 'css/my-admin.css') }}?v=1.4.0">
 @endpush
 
 @section('content')
@@ -148,4 +148,8 @@
         </div>
     </div>
 </div>
+@push('scripts')
+    <script src="{{ module_asset('MoadianYarPlus', 'js/my-admin.js') }}?v=1.4.0"></script>
+@endpush
+
 @endsection
