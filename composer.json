@@ -2,7 +2,7 @@
     "name": "modules/moadian-yar",
     "description": "پکیج مودیان‌یار پلاس — صدور و ارسال صورتحساب الکترونیکی به سامانه مودیان",
     "type": "laravel-module",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "license": "MIT",
     "require": {
         "php": "^8.2",

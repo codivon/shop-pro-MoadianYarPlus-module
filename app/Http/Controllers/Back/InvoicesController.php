@@ -5,6 +5,7 @@ namespace Modules\MoadianYar\Http\Controllers\Back;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use Illuminate\Http\Request;
+use Modules\MoadianYar\Models\MoadianGoods;
 use Modules\MoadianYar\Models\MoadianInvoice;
 use Modules\MoadianYar\Models\MoadianLog;
 use Modules\MoadianYar\Models\MoadianSetting;
@@ -487,5 +488,197 @@ class InvoicesController extends Controller
 
             return back()->with('toast-error', 'ارسال دسته‌جمعی ناموفق بود — خطای غیرمنتظره در سرور.');
         }
+    }
+
+    /* ==================== فاز ۳ — صورتحساب دستی / پرینت ==================== */
+
+    /**
+     * فرم ساخت صورتحساب دستی — فروش خارج از فروشگاه (حضوری/آفلاین).
+     *
+     * مقادیر پیش‌فرض از تنظیمات می‌آید تا فرم با رفتار صورتحساب‌های سفارش‌محور
+     * یکدست بماند (نوع، نرخ مالیات، روش پرداخت).
+     */
+    public function createManual()
+    {
+        return view('moadianyar::back.invoices.manual', [
+            'goodsCount'           => MoadianGoods::query()->count(),
+            'intyDefault'          => MoadianSetting::get('inty_default', '1'),
+            'vatDefault'           => MoadianSetting::get('vat_default', '10'),
+            'paymentMethodDefault' => MoadianSetting::get('payment_method_default', '5'),
+            'environment'          => MoadianSetting::environment(),
+        ]);
+    }
+
+    /**
+     * ذخیرهٔ صورتحساب دستی — نرمال‌سازی ارقام فارسی، حل خریدار و سپس سرویس.
+     *
+     * منطق خریدار: شمارهٔ اقتصادی پر ⇒ حقوقی (tob=۲ مگر ورودی دیگر) + الزام
+     * کد/شناسهٔ ملی؛ شمارهٔ اقتصادی خالی ⇒ حقیقی (tob=۱ مگر ورودی دیگر) + الزام
+     * کد/شناسهٔ ملی + کد پستی (قاعدهٔ رسمی اعتبارسنجی داخلی). نوع دوم (inty=۲)
+     * اصلاً خریدار ندارد.
+     * نرمال‌سازی ارقام فارسی/جداکننده‌ها «قبل از» سرویس انجام می‌شود تا (float)
+     * روی ارقام فارسی بی‌صدا صفر نسازد.
+     */
+    public function storeManual(Request $request)
+    {
+        $validated = $request->validate([
+            'inty'               => ['required', 'in:1,2'],
+            'tob'                => ['nullable', 'in:1,2,3,4'],
+            'tinb'               => ['nullable', 'string', 'max:30'],
+            'bid'                => ['nullable', 'string', 'max:30'],
+            'bpc'                => ['nullable', 'string', 'max:20'],
+            'pmt'                => ['nullable', 'in:1,2,3,4,5,6,7'],
+            'trn'                => ['nullable', 'string', 'max:20'],
+            'items'              => ['required', 'array', 'min:1'],
+            'items.*.sstid'      => ['required', 'string', 'regex:/^[0-9]{7,20}$/'],
+            'items.*.sstt'       => ['nullable', 'string', 'max:500'],
+            // ⚠️ قواعد مقداری «رشته‌ای»‌اند نه numeric — قاعدهٔ numeric لاراول روی
+            // is_numeric استوار است و ارقام فارسی/جداکنندهٔ «۱٬۰۰۰» را پیش از رسیدن
+            // به نرمال‌ساز رد می‌کند؛ رجکس زیر ارقام فارسی/عربی و جداکننده‌ها را
+            // می‌پذیرد و نرمال‌سازی واقعی در ادامه انجام می‌شود.
+            'items.*.am'         => ['required', 'string', 'max:25', 'regex:/^[0-9\x{06F0}-\x{06F9}\x{0660}-\x{0669}.,،٬\s\x{200C}]+$/u'],
+            'items.*.mu'         => ['nullable', 'regex:/^[0-9]{1,4}$/'],
+            'items.*.fee'        => ['required', 'string', 'max:25', 'regex:/^[0-9\x{06F0}-\x{06F9}\x{0660}-\x{0669}.,،٬\s\x{200C}]+$/u'],
+            'items.*.dis'        => ['nullable', 'string', 'max:25', 'regex:/^[0-9\x{06F0}-\x{06F9}\x{0660}-\x{0669}.,،٬\s\x{200C}]+$/u'],
+            'items.*.vra'        => ['nullable', 'string', 'max:25', 'regex:/^[0-9\x{06F0}-\x{06F9}\x{0660}-\x{0669}.,،٬\s\x{200C}]+$/u'],
+            'items.*.product_id' => ['nullable', 'integer'],
+        ], [
+            'required' => 'فیلد :attribute الزامی است.',
+            'in'       => 'مقدار انتخابی برای :attribute معتبر نیست.',
+            'string'   => 'فیلد :attribute باید متنی باشد.',
+            'numeric'  => 'فیلد :attribute باید عدد باشد.',
+            'integer'  => 'فیلد :attribute باید عدد صحیح باشد.',
+            'array'    => 'فیلد :attribute باید آرایه باشد.',
+            'min'      => ':attribute باید حداقل :min باشد.',
+            'max'      => ':attribute نباید بیشتر از :max کاراکتر باشد.',
+            'regex'    => 'قالب :attribute معتبر نیست.',
+        ], [
+            'inty'               => 'نوع صورتحساب',
+            'tob'                => 'نوع خریدار',
+            'tinb'               => 'شمارهٔ اقتصادی خریدار',
+            'bid'                => 'کد/شناسهٔ ملی خریدار',
+            'bpc'                => 'کد پستی خریدار',
+            'pmt'                => 'روش پرداخت',
+            'trn'                => 'شمارهٔ پیگیری پرداخت',
+            'items'              => 'ردیف‌های صورتحساب',
+            'items.*.sstid'      => 'شناسهٔ کالا/خدمت',
+            'items.*.sstt'       => 'شرح کالا/خدمت',
+            'items.*.am'         => 'تعداد',
+            'items.*.mu'         => 'واحد اندازه‌گیری',
+            'items.*.fee'        => 'مبلغ واحد',
+            'items.*.dis'        => 'تخفیف',
+            'items.*.vra'        => 'نرخ مالیات',
+            'items.*.product_id' => 'محصول مرتبط',
+        ]);
+
+        try {
+            // ⚠️ نرمال‌سازی ارقام فارسی/عربی و جداکننده‌ها — الگوی updateCorrectionItems
+            $normalize = fn ($value) => JalaliDate::latin(
+                str_replace([',', '،', '٬', ' ', '‌'], '', trim((string) $value))
+            );
+
+            $inty = (string) $validated['inty'];
+
+            $items = [];
+
+            foreach (array_values((array) $validated['items']) as $row) {
+                if (! is_array($row)) {
+                    continue;
+                }
+
+                $items[] = [
+                    'sstid' => trim((string) ($row['sstid'] ?? '')),
+                    'sstt' => trim((string) ($row['sstt'] ?? '')),
+                    'am' => (float) ($normalize($row['am'] ?? 0) ?: 0),
+                    'mu' => filled($row['mu'] ?? null) ? trim((string) $row['mu']) : null,
+                    'fee' => (float) ($normalize($row['fee'] ?? 0) ?: 0),
+                    'dis' => (float) ($normalize($row['dis'] ?? 0) ?: 0),
+                    'vra' => (float) ($normalize($row['vra'] ?? 0) ?: 0),
+                    'product_id' => filled($row['product_id'] ?? null) ? (int) $row['product_id'] : null,
+                ];
+            }
+
+            if ($items === []) {
+                return back()->with('toast-error', 'هیچ ردیفی برای صورتحساب ارسال نشد.');
+            }
+
+            /* ─── حل خریدار ─── */
+            $tob = null;
+            $tinb = null;
+            $bid = null;
+            $bpc = null;
+
+            if ($inty === '1') {
+                $tinb = trim((string) ($validated['tinb'] ?? ''));
+                $bid = trim((string) ($validated['bid'] ?? ''));
+                $bpc = trim((string) ($validated['bpc'] ?? ''));
+                $tobInput = trim((string) ($validated['tob'] ?? ''));
+
+                if ($tinb !== '') {
+                    // شمارهٔ اقتصادی ⇒ خریدار حقوقی (tob=۲ مگر ورودی دیگر)
+                    $tob = $tobInput !== '' ? $tobInput : '2';
+
+                    if ($bid === '') {
+                        return back()->with('toast-error', 'برای خریدار حقوقی، علاوه بر شمارهٔ اقتصادی، «کد/شناسهٔ ملی» نیز الزامی است.');
+                    }
+                } else {
+                    // بدون شمارهٔ اقتصادی ⇒ خریدار حقیقی (tob=۱ مگر ورودی دیگر)
+                    $tob = $tobInput !== '' ? $tobInput : '1';
+
+                    if ($bid === '') {
+                        return back()->with('toast-error', 'کد/شناسهٔ ملی خریدار برای صورتحساب نوع اول الزامی است.');
+                    }
+
+                    // قاعدهٔ رسمی: خریدار بدون شمارهٔ اقتصادی، کد پستی هم لازم دارد
+                    if ($bpc === '') {
+                        $bpcMessage = $tob === '1'
+                            ? 'برای خریدار حقیقی، «کد پستی خریدار» الزامی است.'
+                            : 'برای این نوع خریدار بدون شمارهٔ اقتصادی، «کد پستی خریدار» الزامی است.';
+
+                        return back()->with('toast-error', $bpcMessage);
+                    }
+                }
+            }
+
+            // روش پرداخت/شمارهٔ پیگیری — اختیاری؛ پیش‌فرض از تنظیمات در سرویس اعمال می‌شود
+            $pmt = ($validated['pmt'] ?? null) !== null ? (string) $validated['pmt'] : null;
+
+            $trn = JalaliDate::latin(str_replace([',', '،', '٬', ' ', '‌'], '', trim((string) ($validated['trn'] ?? ''))));
+
+            if ($trn !== '' && ! preg_match('/^[0-9]{1,14}$/', $trn)) {
+                return back()->with('toast-error', 'شمارهٔ پیگیری پرداخت باید فقط رقم و حداکثر ۱۴ نویسه باشد.');
+            }
+
+            $result = app(InvoiceService::class)->createManualDraft([
+                'inty' => $inty,
+                'tob' => $tob,
+                'tinb' => $tinb !== '' ? $tinb : null,
+                'bid' => $bid !== '' ? $bid : null,
+                'bpc' => $bpc !== '' ? $bpc : null,
+                'pmt' => $pmt,
+                'trn' => $trn !== '' ? $trn : null,
+                'items' => $items,
+            ]);
+
+            if ($result['ok'] && ($result['invoice'] ?? null) instanceof MoadianInvoice) {
+                return redirect()
+                    ->route('admin.moadian.invoices.show', $result['invoice']->id)
+                    ->with('toast-success', $result['message'] ?? 'پیش‌نویس دستی صورتحساب ساخته شد.');
+            }
+
+            return back()->with('toast-error', $result['message'] ?? 'ثبت صورتحساب دستی ناموفق بود.');
+        } catch (Throwable $e) {
+            MoadianLog::record('draft', 'خطای کنترلر ثبت صورتحساب دستی: '.$e->getMessage(), 'error');
+
+            return back()->with('toast-error', 'ثبت صورتحساب دستی ناموفق بود — خطای غیرمنتظره در سرور.');
+        }
+    }
+
+    /** نسخهٔ چاپی صورتحساب — سند مستقل قابل پرینت (بدون قالب پنل) */
+    public function print(MoadianInvoice $invoice)
+    {
+        $invoice->loadMissing('items');
+
+        return view('moadianyar::back.invoices.print', ['invoice' => $invoice]);
     }
 }

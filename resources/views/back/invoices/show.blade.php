@@ -327,6 +327,8 @@
                             <button type="submit" class="my-btn my-btn--danger my-btn--sm"><i class="fas fa-ban"></i> ابطال صورتحساب</button>
                         </form>
                     @endif
+
+                    <a href="{{ route('admin.moadian.invoices.print', $invoice) }}" target="_blank" class="my-btn my-btn--ghost my-btn--sm" title="نمایش نسخهٔ چاپی صورتحساب در پنجرهٔ جدید"><i class="fas fa-print"></i> چاپ صورتحساب</a>
                 </div>
                 @if (! $invoice->canSend() && in_array($invoice->status, [MoadianInvoice::STATUS_DRAFT, MoadianInvoice::STATUS_VALIDATED, MoadianInvoice::STATUS_FAILED, MoadianInvoice::STATUS_QUEUED], true) && $invoice->ins !== '3')
                     <div class="my-note" style="margin-top: 12px;"><i class="fas fa-hourglass-end"></i> ارسال ممکن نیست — مهلت قانونی ارسال ({{ JalaliDate::fa(\Modules\MoadianYar\Models\MoadianSetting::sendDeadlineDays()) }} روز از تاریخ صدور) به پایان رسیده است.</div>

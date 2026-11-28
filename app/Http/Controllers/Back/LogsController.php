@@ -19,6 +19,7 @@ class LogsController extends Controller
         MoadianLog::ACTION_SERVER_INFO => 'اطلاعات سرور',
         MoadianLog::ACTION_IMPORT     => 'ایمپورت شناسهٔ کالا',
         MoadianLog::ACTION_AI         => 'دستیار هوشمند',
+        MoadianLog::ACTION_ACCOUNTING => 'پل حسابداری',
     ];
 
     public function index(Request $request)

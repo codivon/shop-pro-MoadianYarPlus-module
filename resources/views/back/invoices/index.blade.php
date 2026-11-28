@@ -27,6 +27,7 @@
                     </div>
                 </div>
                 <div class="my-page-side">
+                    <a href="{{ route('admin.moadian.invoices.manual') }}" class="my-btn my-btn--primary" title="صدور صورتحساب برای فروش حضوری یا پایانه"><i class="fas fa-pen-to-square"></i> صدور دستی</a>
                     <form method="POST" action="{{ route('admin.moadian.invoices.store') }}" class="my-inline-form" title="ساخت پیش‌نویس صورتحساب برای یک سفارش پرداخت‌شده">
                         @csrf
                         <input type="number" name="order_id" min="1" placeholder="شمارهٔ سفارش" class="my-input my-input--sm" style="width: 130px;" required>
@@ -129,7 +130,7 @@
                                             <td>
                                                 @php $myLevel = $row->deadlineLevel(); $myDays = $row->deadlineDaysLeft(); @endphp
                                                 @if ($myLevel === 'danger')
-                                                    <span class="my-badge my-badge--danger" title="مهلت ۷ روزه گذشته — فوراً بررسی کنید">مهلت تمام</span>
+                                                    <span class="my-badge my-badge--danger" title="مهلت قانونی ارسال گذشته — فوراً بررسی کنید">مهلت تمام</span>
                                                 @elseif ($myLevel === 'warn')
                                                     <span class="my-badge my-badge--warn" title="نزدیک پایان مهلت">{{ JalaliDate::fa($myDays) }} روز</span>
                                                 @elseif (in_array($row->status, [MoadianInvoice::STATUS_DRAFT, MoadianInvoice::STATUS_FAILED], true) && $myDays !== null)

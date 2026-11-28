@@ -5,6 +5,7 @@ namespace Modules\MoadianYar\Services;
 use Illuminate\Support\Facades\Log;
 use Modules\MoadianYar\Models\MoadianLog;
 use Modules\MoadianYar\Models\MoadianSetting;
+use Modules\MoadianYar\Support\JalaliDate;
 
 /**
  * دستیار هوش مصنوعی مودیان‌یار — خودکارسازی کارهای هوشمند.
@@ -168,6 +169,57 @@ class AiAssistantService
 
         $user = 'نوع صورتحساب: '.($header['inty'] ?? '-')
             .' | تعداد ردیف: '.$lineCount."\nهشدارها:\n- ".implode("\n- ", array_slice($warnings, 0, 6));
+
+        return $this->chat($system, $user);
+    }
+
+    /**
+     * تحلیل وضعیت سلامت پکیج با هوش مصنوعی — متن کوتاه فارسی برای کارت داشبورد.
+     *
+     * ورودی فقط «شاخص» است و خروجی فقط «مشاوره» — هیچ داده‌ای تغییر نمی‌کند.
+     * در نبودِ AI، داشبورد خلاصهٔ قطعیِ خودش را نشان می‌دهد (fallback).
+     *
+     * @param  array<string, mixed>  $metrics
+     * @return string|null null یعنی AI در دسترس نبود یا پاسخ نداد
+     */
+    public function analyzeHealth(array $metrics): ?string
+    {
+        if (! self::available()) {
+            return null;
+        }
+
+        $system = 'تو مشاور ارشد مالیاتی سامانه مودیان ایران هستی. بر اساس شاخص‌های زیر وضعیت پکیج '
+            .'صورتحساب الکترونیکی یک فروشگاه را در حداکثر ۵ خط فارسی روان تحلیل کن: یک خط وضعیت کلی، '
+            .'یک خط مهم‌ترین ریسک فوری، یک خط ریشهٔ خطاهای پرتکرار، یک خط اقدام مشخص برای همین امروز، '
+            .'و یک خط توصیهٔ پیشگیرانه. بدون markdown و بدون فهرست شماره‌دار.';
+
+        $user = 'محیط اتصال: '.($metrics['environment'] ?? '-')
+            ."\nمجموع صورتحساب‌ها: ".JalaliDate::fa(number_format((float) ($metrics['total'] ?? 0)))
+            ."\nثبت موفق: ".JalaliDate::fa(number_format((float) ($metrics['success'] ?? 0)))
+            ."\nرد شده: ".JalaliDate::fa(number_format((float) ($metrics['failed'] ?? 0)))
+            ."\nدر انتظار نتیجه: ".JalaliDate::fa(number_format((float) ($metrics['pending'] ?? 0)))
+            ."\nپیش‌نویس: ".JalaliDate::fa(number_format((float) ($metrics['draft'] ?? 0)))
+            ."\nدر انتظار اقدام در مهلت: ".JalaliDate::fa(number_format((float) ($metrics['unresolved'] ?? 0)))
+            ."\nنرخ ثبت موفق: ".JalaliDate::fa(number_format((float) ($metrics['successRate'] ?? 0), 1)).'٪'
+            ."\nنزدیک پایان مهلت ".MoadianSetting::sendDeadlineDays()." روزه: ".JalaliDate::fa(number_format((float) ($metrics['urgent'] ?? 0)))
+            ."\nپوشش نگاشت کالا: ".JalaliDate::fa(number_format((float) ($metrics['mappingCoverage'] ?? 0), 0)).'٪';
+
+        $certDaysLeft = $metrics['certDaysLeft'] ?? null;
+
+        if ($certDaysLeft !== null) {
+            $user .= "\nروز تا انقضای گواهی امضا: ".JalaliDate::fa(number_format((float) $certDaysLeft));
+        }
+
+        $topErrors = array_slice((array) ($metrics['topErrors'] ?? []), 0, 5);
+
+        if ($topErrors !== []) {
+            $user .= "\nخطاهای پرتکرار:";
+
+            foreach ($topErrors as $error) {
+                $user .= "\n- ".mb_substr((string) ($error['title'] ?? ($error['code'] ?? 'خطا')), 0, 80)
+                    .' ('.JalaliDate::fa(number_format((float) ($error['count'] ?? 0))).' بار)';
+            }
+        }
 
         return $this->chat($system, $user);
     }

@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Crypt;
 use Modules\MoadianYar\Models\MoadianLog;
 use Modules\MoadianYar\Models\MoadianSetting;
 use Modules\MoadianYar\Services\AiAssistantService;
+use Modules\MoadianYar\Services\CertificateInspector;
 use Modules\MoadianYar\Services\MoadianClient;
 use Throwable;
 
@@ -19,6 +20,7 @@ class SettingsController extends Controller
         'auto_draft_enabled',
         'auto_send_enabled',
         'ai_enabled',
+        'accounting_bridge_enabled',
         'debug_log_enabled',
         'verify_ssl',
     ];
@@ -64,12 +66,21 @@ class SettingsController extends Controller
         $hasPrivateKey = filled(MoadianSetting::get('private_key'));
         $hasCertificate = filled(MoadianSetting::get('certificate'));
 
+        // بازرسی گواهی امضا — سطح هشدار انقضا در کارت گواهی صفحهٔ تنظیمات
+        $cert = CertificateInspector::inspect();
+
+        // پکیج حسابداری نصب است؟ (برای نمایش وضعیت پل حسابداری — بدون فعال‌بودن)
+        $accountingAvailable = class_exists(\Modules\Accounting\Services\SyncService::class)
+            && class_exists(\Modules\Accounting\Models\AccountingSetting::class);
+
         return view('moadianyar::back.settings.index', [
             'settings'        => $settings,
             'hasPrivateKey'   => $hasPrivateKey,
             'hasCertificate'  => $hasCertificate,
             'privateKeyHint'  => $hasPrivateKey ? 'ذخیره‌شده (رمزنگاری‌شده)' : 'ثبت نشده',
             'aiAvailable'     => AiAssistantService::available(),
+            'cert'            => $cert,
+            'accountingAvailable' => $accountingAvailable,
         ]);
     }
 
@@ -83,7 +94,9 @@ class SettingsController extends Controller
             'seller_tins'               => ['nullable', 'digits_between:4,30'],
             'inty_default'              => ['nullable', 'in:1,2'],
             'inp_default'               => ['nullable', 'in:1'],
-            'payment_method_default'    => ['nullable', 'in:3,4,5,6,7'],
+            // روش پرداخت پیش‌فرض — فهرست رسمی کامل ۱..۷ (۱ نقدی، ۲ بانکداری الکترونیکی،
+            // ۳ کارت بانکی، ۴ پایانهٔ فروشگاهی، ۵ درگاه اینترنتی، ۶ موبایل‌پای، ۷ کیف پول)
+            'payment_method_default'    => ['nullable', 'in:1,2,3,4,5,6,7'],
             // ⚠️ setm=۳ (ترکیبی) نیازمند ارسال cap/insp/vop است — در نسخهٔ فعلی
             // پشتیبانی نمی‌شود (خطای سامانه 00029/00030 می‌دهد)؛ فقط نقدی/نسیه.
             'settlement_method_default' => ['nullable', 'in:1,2'],
@@ -105,7 +118,21 @@ class SettingsController extends Controller
 
         try {
             // ۱) کلیدهای فعال/غیرفعال — '1'/'0'
-            foreach (self::TOGGLES as $key) {
+            // ⚠️ پل حسابداری وقتی پکیج حسابداری نصب/فعال نیست در فرم disabled است؛
+            // چک‌باکس disabled به سرور نمی‌رسد — اگر همین‌طور بنویسیم، مقدارِ ذخیره‌شدهٔ
+            // قبلی بی‌صدا صفر می‌شود؛ پس مقدار فعلی حفظ می‌شود.
+            $toggles = self::TOGGLES;
+
+            $accountingAvailable = class_exists(\Modules\Accounting\Services\SyncService::class)
+                && class_exists(\Modules\Accounting\Models\AccountingSetting::class);
+
+            if (! $accountingAvailable) {
+                $toggles = array_values(array_diff($toggles, ['accounting_bridge_enabled']));
+
+                MoadianSetting::set('accounting_bridge_enabled', MoadianSetting::get('accounting_bridge_enabled', '0'));
+            }
+
+            foreach ($toggles as $key) {
                 MoadianSetting::set($key, $request->boolean($key) ? '1' : '0');
             }
 

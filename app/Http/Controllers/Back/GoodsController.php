@@ -4,6 +4,7 @@ namespace Modules\MoadianYar\Http\Controllers\Back;
 
 use App\Http\Controllers\Controller;
 use App\Models\Product;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\MoadianYar\Models\MoadianGoods;
 use Modules\MoadianYar\Models\MoadianLog;
@@ -230,6 +231,110 @@ class GoodsController extends Controller
             MoadianLog::record('ai', 'خطای پیشنهاد شناسهٔ کالا محصول #'.($validated['product_id'] ?? '-').': '.$e->getMessage(), 'error');
 
             return back()->with('toast-error', 'پیشنهاد هوش مصنوعی ناموفق بود — خطای غیرمنتظره در سرور.');
+        }
+    }
+
+    /**
+     * پیشنهاد دسته‌جمعی شناسهٔ کالا برای محصولات بدون ماپینگ — AJAX صفحهٔ ماپینگ.
+     *
+     * هر محصول مستقل پردازش می‌شود؛ خطای یکی ادامهٔ بقیه را نمی‌شکند.
+     * طبق قانون ایمنی پکیج، خروجی AI فقط «پیشنهاد» است اما اینجا ثبت نهایی هم
+     * خودکار انجام می‌شود (منبع='ai') چون انتخاب فقط بین کاندیدهای فهرست رسمی
+     * است و در صفحهٔ ماپینگ قابل اصلاح/حذف دستی می‌ماند.
+     */
+    public function aiSuggestBatch(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'limit' => ['nullable', 'integer', 'min:1', 'max:8'],
+        ], [
+            'integer' => 'فیلد :attribute باید عدد صحیح باشد.',
+            'min'     => ':attribute باید حداقل :min باشد.',
+            'max'     => ':attribute نباید بیشتر از :max باشد.',
+        ], [
+            'limit' => 'تعداد پیشنهاد',
+        ]);
+
+        try {
+            if (! AiAssistantService::available()) {
+                return response()->json(['ok' => false, 'message' => 'دستیار هوش مصنوعی در دسترس نیست.']);
+            }
+
+            $limit = (int) ($validated['limit'] ?? 5);
+
+            $mapper = app(GoodsMapperService::class);
+            $ai = app(AiAssistantService::class);
+
+            $mappedIds = MoadianProductMapping::query()->pluck('product_id')->unique()->values();
+
+            // ⚠️ فقط محصولات بدون ماپینگ — ماپینگ‌شده‌ها دوباره بازنویسی نمی‌شوند
+            $products = Product::query()
+                ->when($mappedIds->isNotEmpty(), fn ($q) => $q->whereNotIn('id', $mappedIds))
+                ->orderByDesc('id')
+                ->limit($limit)
+                ->get();
+
+            $results = [];
+
+            foreach ($products as $product) {
+                $row = [
+                    'product_id' => (int) $product->id,
+                    'title'      => mb_substr((string) $product->title, 0, 60),
+                    'ok'         => false,
+                ];
+
+                try {
+                    $title = (string) $product->title;
+                    $description = (string) ($product->description ?? '');
+
+                    // کاندیدهای واژه‌ای از فهرست رسمی — AI فقط بین آن‌ها انتخاب می‌کند
+                    $candidates = $mapper->suggestForProduct($title, $description, 12);
+
+                    $result = $ai->suggestGoodsMapping($title, $description, $candidates);
+
+                    if (($result['ok'] ?? false)) {
+                        $mapper->mapProduct(
+                            (int) $product->id,
+                            null,
+                            (string) $result['sstid'],
+                            ($result['mu'] ?? null) !== null ? (string) $result['mu'] : null,
+                            null,
+                            'ai'
+                        );
+
+                        $row['ok'] = true;
+                        $row['sstid'] = (string) $result['sstid'];
+                        $row['sstt'] = (string) ($result['sstt'] ?? '');
+                        $row['reason'] = (string) ($result['reason'] ?? '');
+                    } else {
+                        $row['message'] = (string) ($result['message'] ?? 'پیشنهاد ناموفق بود.');
+                    }
+                } catch (Throwable $e) {
+                    // شکست یک محصول ادامهٔ دسته را نمی‌شکند — فقط لاگ + پیام ردیف
+                    MoadianLog::record('ai', 'خطای پیشنهاد دسته‌جمعی شناسهٔ کالا محصول #'.$product->id.': '.$e->getMessage(), 'error');
+
+                    $row['message'] = 'پردازش این محصول ناموفق بود.';
+                }
+
+                $results[] = $row;
+            }
+
+            // باقیماندهٔ بدون ماپینگ — «بعد از» پردازش محاسبه می‌شود تا دکمهٔ ادامه دقیق باشد
+            $remainingMappedIds = MoadianProductMapping::query()->pluck('product_id')->unique()->values();
+
+            $remaining = Product::query()
+                ->when($remainingMappedIds->isNotEmpty(), fn ($q) => $q->whereNotIn('id', $remainingMappedIds))
+                ->count();
+
+            return response()->json([
+                'ok'        => true,
+                'processed' => count($results),
+                'results'   => $results,
+                'remaining' => $remaining,
+            ]);
+        } catch (Throwable $e) {
+            MoadianLog::record('ai', 'خطای پیشنهاد دسته‌جمعی شناسهٔ کالا: '.$e->getMessage(), 'error');
+
+            return response()->json(['ok' => false, 'message' => 'پیشنهاد دسته‌جمعی ناموفق بود — خطای غیرمنتظره در سرور.']);
         }
     }
 }

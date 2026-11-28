@@ -26,19 +26,40 @@ Route::prefix('admin/' . admin_route_prefix() . '/moadian-yar')
             ->middleware(['can:moadian-yar'])
             ->name('dashboard');
 
+        // تحلیل وضعیت پکیج با هوش مصنوعی (یا خلاصهٔ قطعی) — AJAX داشبورد
+        Route::post('health-analysis', [DashboardController::class, 'healthAnalysis'])
+            ->middleware(['can:moadian-yar'])
+            ->name('dashboard.health-analysis');
+
         // ===== صورتحساب‌ها =====
         Route::get('invoices', [InvoicesController::class, 'index'])
             ->middleware(['can:moadian-yar.invoices'])
             ->name('invoices.index');
 
+        // ⚠️ فرم صورتحساب دستی — باید قبل از روت invoices/{invoice} ثبت شود
+        // (وگرنه واژهٔ «manual» پارامتر {invoice} می‌شود)
+        Route::get('invoices/manual', [InvoicesController::class, 'createManual'])
+            ->middleware(['can:moadian-yar.invoices'])
+            ->name('invoices.manual');
+
         Route::get('invoices/{invoice}', [InvoicesController::class, 'show'])
             ->middleware(['can:moadian-yar.invoices'])
             ->name('invoices.show');
+
+        // نسخهٔ چاپی صورتحساب — سند مستقل قابل پرینت
+        Route::get('invoices/{invoice}/print', [InvoicesController::class, 'print'])
+            ->middleware(['can:moadian-yar.invoices'])
+            ->name('invoices.print');
 
         // ساخت پیش‌نویس دستی برای سفارش
         Route::post('invoices', [InvoicesController::class, 'store'])
             ->middleware(['can:moadian-yar.invoices'])
             ->name('invoices.store');
+
+        // ⚠️ ذخیرهٔ صورتحساب دستی — قبل از ناحیهٔ روت‌های POST با {invoice}
+        Route::post('invoices/manual', [InvoicesController::class, 'storeManual'])
+            ->middleware(['can:moadian-yar.invoices'])
+            ->name('invoices.store-manual');
 
         // ویرایش اطلاعات خریدار (کد اقتصادی/کد ملی/کد پستی)
         Route::put('invoices/{invoice}/buyer', [InvoicesController::class, 'updateBuyer'])
@@ -118,6 +139,11 @@ Route::prefix('admin/' . admin_route_prefix() . '/moadian-yar')
         Route::post('goods/ai-suggest', [GoodsController::class, 'aiSuggest'])
             ->middleware(['can:moadian-yar.goods'])
             ->name('goods.ai-suggest');
+
+        // پیشنهاد دسته‌جمعی شناسهٔ کالا برای محصولات بدون ماپینگ
+        Route::post('goods/ai-suggest-batch', [GoodsController::class, 'aiSuggestBatch'])
+            ->middleware(['can:moadian-yar.goods'])
+            ->name('goods.ai-suggest-batch');
 
         // ===== لاگ‌ها =====
         Route::get('logs', [LogsController::class, 'index'])

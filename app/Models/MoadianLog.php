@@ -27,6 +27,7 @@ class MoadianLog extends Model
     public const ACTION_SERVER_INFO = 'server-info';
     public const ACTION_IMPORT = 'import';
     public const ACTION_AI = 'ai';
+    public const ACTION_ACCOUNTING = 'accounting';
 
     public const LEVELS = ['info', 'success', 'warn', 'error'];
 

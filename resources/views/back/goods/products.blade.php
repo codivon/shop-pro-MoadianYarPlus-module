@@ -49,6 +49,29 @@
                 @endif
             </form>
 
+            {{-- ═══════════ پیشنهاد هوشمند گروهی (فاز ۳) ═══════════ --}}
+            @if ($aiAvailable)
+                <div class="my-card" data-batch-box>
+                    <div class="my-card__head">
+                        <span class="my-card__chip my-card__chip--amber"><i class="fas fa-wand-magic-sparkles"></i></span>
+                        <div>
+                            <h5 class="my-card__title">پیشنهاد هوشمند گروهی</h5>
+                            <p class="my-card__desc">نگاشت خودکار محصولات بدون شناسهٔ رسمی — پنج‌تا پنج‌تا، تا همهٔ محصولات نگاشت شوند</p>
+                        </div>
+                    </div>
+                    @csrf
+                    <div class="my-row-actions">
+                        <button type="button" class="my-btn my-btn--primary my-btn--sm" data-batch-run><i class="fas fa-play"></i> شروع نگاشت گروهی</button>
+                        <button type="button" class="my-btn my-btn--ghost my-btn--sm" data-batch-reload style="display: none;"><i class="fas fa-rotate-right"></i> بازخوانی فهرست</button>
+                        <span data-batch-status style="font-size: 12.5px; color: var(--my-muted, #6b7280);"></span>
+                        <span data-batch-busy hidden style="font-size: 12.5px; color: var(--my-muted, #6b7280);"><i class="fas fa-spinner fa-spin"></i> در حال پردازش…</span>
+                    </div>
+                    <div data-batch-log hidden style="margin-top: 12px; border: 1px solid var(--my-line, #e5e7eb); border-radius: 12px; padding: 10px 14px; max-height: 220px; overflow-y: auto; font-size: 12.5px; line-height: 2;"></div>
+                </div>
+            @else
+                <div class="my-note"><i class="fas fa-robot"></i> برای نگاشت گروهی، پکیج هوش مصنوعی و کلید آن در تنظیمات فعال باشد.</div>
+            @endif
+
             {{-- جدول محصولات --}}
             <div class="my-card">
                 @if ($products->isEmpty())
@@ -246,3 +269,151 @@
 })();
 </script>
 @endpush
+
+@if ($aiAvailable)
+@push('scripts')
+<script>
+(function () {
+    'use strict';
+
+    var box = document.querySelector('[data-batch-box]');
+
+    if (!box) { return; }
+
+    var runBtn = box.querySelector('[data-batch-run]');
+    var reloadBtn = box.querySelector('[data-batch-reload]');
+    var statusEl = box.querySelector('[data-batch-status]');
+    var busyEl = box.querySelector('[data-batch-busy]');
+    var logEl = box.querySelector('[data-batch-log]');
+
+    function csrfToken() {
+        var meta = document.querySelector('meta[name="csrf-token"]');
+
+        if (meta && meta.getAttribute('content')) {
+            return meta.getAttribute('content');
+        }
+
+        var hidden = box.querySelector('input[name="_token"]');
+
+        return hidden ? hidden.value : '';
+    }
+
+    function logLine(text, tone) {
+        var row = document.createElement('div');
+
+        row.textContent = text;
+        row.style.color = tone === 'ok' ? 'var(--my-ok, #047857)' : (tone === 'bad' ? 'var(--my-danger, #b91c1c)' : 'var(--my-warn, #b45309)');
+
+        if (logEl) {
+            logEl.hidden = false;
+            logEl.appendChild(row);
+        }
+    }
+
+    function toastSuccess(text) {
+        var alertBox = document.createElement('div');
+
+        alertBox.className = 'my-alert my-alert--success';
+        alertBox.innerHTML = '<i class="fas fa-circle-check"></i> ' + text;
+        box.insertBefore(alertBox, box.firstChild);
+    }
+
+    function setStatus(text) {
+        if (statusEl) { statusEl.textContent = text; }
+    }
+
+    function runBatch() {
+        if (runBtn) { runBtn.disabled = true; }
+        if (busyEl) { busyEl.hidden = false; }
+
+        var iteration = 0;
+
+        function step() {
+            iteration++;
+
+            if (iteration > 20) {
+                finish('توقف پس از حداکثر ۲۰ دور پردازش — برای ادامه دوباره «شروع نگاشت گروهی» را بزنید.', 'warn');
+                return;
+            }
+
+            fetch('{{ route("admin.moadian.goods.ai-suggest-batch") }}', {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': csrfToken(),
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ limit: 5 })
+            })
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                if (!data || !data.ok) {
+                    finish(String((data && data.message) || 'نگاشت گروهی انجام نشد — بعداً تلاش کنید.'), 'bad');
+                    return;
+                }
+
+                var processed = Number(data.processed || 0);
+                var remaining = Number(data.remaining || 0);
+                var results = Array.isArray(data.results) ? data.results : [];
+
+                results.forEach(function (res) {
+                    var title = res.title || ('محصول #' + (res.product_id || '—'));
+
+                    if (res.ok) {
+                        logLine('«' + title + '» → شناسهٔ ' + (res.sstid || '—') + ' ثبت شد' + (res.reason ? ' (' + res.reason + ')' : '') + '', 'ok');
+                    } else {
+                        logLine('«' + title + '» → ' + (res.message || 'پیشنهاد ثبت نشد.'), 'bad');
+                    }
+                });
+
+                if (remaining === 0) {
+                    finish('همهٔ محصولات نگاشت شدند.', 'ok');
+                    return;
+                }
+
+                setStatus('در حال پردازش… ' + remaining + ' محصول باقی مانده');
+
+                if (processed === 0) {
+                    finish('مودل‌ها پیشنهاد بیشتری ندادند — محصولات باقی‌مانده را دستی نگاشت کنید.', 'warn');
+                    return;
+                }
+
+                step();
+            })
+            .catch(function () {
+                finish('خطا در ارتباط با سرور — دوباره تلاش کنید.', 'bad');
+            });
+        }
+
+        function finish(message, tone) {
+            if (busyEl) { busyEl.hidden = true; }
+            if (runBtn) { runBtn.disabled = false; }
+            if (reloadBtn) { reloadBtn.style.display = ''; }
+            setStatus('');
+
+            if (tone === 'ok') {
+                toastSuccess('نگاشت گروهی کامل شد.');
+                logLine(message, 'ok');
+            } else {
+                logLine(message, tone);
+            }
+        }
+
+        setStatus('در حال پردازش…');
+        step();
+    }
+
+    if (runBtn) {
+        runBtn.addEventListener('click', runBatch);
+    }
+
+    if (reloadBtn) {
+        reloadBtn.addEventListener('click', function () {
+            window.location.reload();
+        });
+    }
+})();
+</script>
+@endpush
+@endif

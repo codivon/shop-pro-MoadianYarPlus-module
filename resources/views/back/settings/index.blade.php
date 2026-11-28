@@ -1,5 +1,9 @@
 @extends(\App\Support\ActivePanel::layoutToExtend())
 
+@php
+    use Modules\MoadianYar\Support\JalaliDate;
+@endphp
+
 @section('title', 'تنظیمات مودیان‌یار پلاس')
 
 @push('styles')
@@ -79,6 +83,19 @@
                         <span class="my-toggle__text"><b>دستیار هوش مصنوعی</b><small>پیشنهاد شناسه کالا برای محصولات و توضیح فارسی خطاهای سامانه (نیازمند پکیج هوش مصنوعی)</small></span>
                     </label>
 
+                    <label class="my-toggle"
+                           @unless ($accountingAvailable ?? false) style="opacity: .55;" title="پکیج حسابداری نصب یا فعال نیست" @endunless>
+                        <input type="checkbox" name="accounting_bridge_enabled" value="1"
+                               @if (($settings['accounting_bridge_enabled'] ?? '0') === '1') checked @endif
+                               @unless ($accountingAvailable ?? false) disabled @endunless>
+                        <span class="my-toggle__track"></span>
+                        <span class="my-toggle__text"><b>پل حسابداری</b><small>با ثبت موفق صورتحساب در سامانه مودیان (محیط عملیاتی)، سند فروش سفارش در پکیج حسابداری هم اطمینان‌پذیری می‌شود (idempotent — سند تکراری نمی‌سازد).</small>
+                            @unless ($accountingAvailable ?? false)
+                                <small style="color: var(--my-warn, #b45309);">پکیج حسابداری نصب یا فعال نیست.</small>
+                            @endunless
+                        </span>
+                    </label>
+
                     <label class="my-toggle">
                         <input type="checkbox" name="debug_log_enabled" value="1" @if ($settings['debug_log_enabled'] === '1') checked @endif>
                         <span class="my-toggle__track"></span>
@@ -131,11 +148,13 @@
                     <div class="my-field">
                         <label for="my-payment">روش پرداخت پیش‌فرض (pmt)</label>
                         <select name="payment_method_default" id="my-payment" class="my-input">
-                            <option value="3" @if ($settings['payment_method_default'] === '3') selected @endif>۳ — وجه نقد</option>
-                            <option value="4" @if ($settings['payment_method_default'] === '4') selected @endif>۴ — کارخوان (POS)</option>
+                            <option value="1" @if ($settings['payment_method_default'] === '1') selected @endif>۱ — نقدی</option>
+                            <option value="2" @if ($settings['payment_method_default'] === '2') selected @endif>۲ — بانکداری الکترونیکی (شبا/پایا/ساتنا)</option>
+                            <option value="3" @if ($settings['payment_method_default'] === '3') selected @endif>۳ — کارت بانکی</option>
+                            <option value="4" @if ($settings['payment_method_default'] === '4') selected @endif>۴ — پایانهٔ فروشگاهی (POS)</option>
                             <option value="5" @if ($settings['payment_method_default'] === '5') selected @endif>۵ — درگاه اینترنتی</option>
-                            <option value="6" @if ($settings['payment_method_default'] === '6') selected @endif>۶ — کارت‌به‌کارت</option>
-                            <option value="7" @if ($settings['payment_method_default'] === '7') selected @endif>۷ — انتقال حساب (ساتنا/پایا)</option>
+                            <option value="6" @if ($settings['payment_method_default'] === '6') selected @endif>۶ — موبایل‌پای (اپلیکیشن پرداخت)</option>
+                            <option value="7" @if ($settings['payment_method_default'] === '7') selected @endif>۷ — کیف پول الکترونیکی</option>
                         </select>
                     </div>
 
@@ -247,6 +266,47 @@
                             <span class="my-badge {{ $hasCertificate ? 'my-badge--ok' : 'my-badge--warn' }}">{{ $hasCertificate ? 'گواهی ذخیره شده' : 'ثبت نشده' }}</span>
                         </div>
                     </div>
+
+                    {{-- ═══════════ وضعیت گواهی ثبت‌شده (فاز ۳) ═══════════ --}}
+                    @php $myCert = $cert ?? ['has' => false, 'level' => 'none', 'subject' => null, 'validTo' => null, 'daysLeft' => null]; @endphp
+                    @if ($myCert['has'])
+                        <div class="my-kv" style="margin-top: 12px;">
+                            <div class="my-kv__row">
+                                <span>گواهی</span>
+                                <span style="max-width: 60%; text-align: left;" title="موضوع گواهی">{{ $myCert['subject'] ?: '—' }}</span>
+                            </div>
+                            <div class="my-kv__row">
+                                <span>اعتبار تا</span>
+                                <span>
+                                    @if ($myCert['validTo'])
+                                        <span class="my-mono" dir="ltr">{{ $myCert['validTo'] }}</span>
+                                        @if (JalaliDate::format($myCert['validTo']) !== '')
+                                            <small style="color: var(--my-muted, #6b7280);">({{ JalaliDate::format($myCert['validTo']) }})</small>
+                                        @endif
+                                    @else
+                                        —
+                                    @endif
+                                </span>
+                            </div>
+                            <div class="my-kv__row">
+                                <span>وضعیت اعتبار</span>
+                                <span>
+                                    @if (($myCert['level'] ?? 'none') === 'danger')
+                                        {{-- danger = منقضی یا کمتر از ۱۰ روز مانده — واژهٔ دقیق بر اساس daysLeft --}}
+                                        <span class="my-badge my-badge--danger">{{ (($myCert['daysLeft'] ?? 0) <= 0) ? 'منقضی شده' : ($myCert['daysLeft'].' روز تا انقضا') }}</span>
+                                    @elseif (($myCert['level'] ?? 'none') === 'invalid')
+                                        <span class="my-badge my-badge--danger">خواندن ناموفق</span>
+                                    @elseif (($myCert['level'] ?? 'none') === 'warn')
+                                        <span class="my-badge my-badge--warn">{{ $myCert['daysLeft'] }} روز باقی‌مانده — به‌زودی منقضی می‌شود</span>
+                                    @else
+                                        <span class="my-badge my-badge--ok">{{ $myCert['daysLeft'] !== null ? $myCert['daysLeft'].' روز باقی‌مانده' : 'معتبر' }}</span>
+                                    @endif
+                                </span>
+                            </div>
+                        </div>
+                    @else
+                        <div class="my-note" style="margin-top: 12px;"><i class="fas fa-circle-info"></i> گواهی ثبت نشده است.</div>
+                    @endif
 
                     <div class="my-field" style="margin-top: 14px;">
                         <label for="my-private-key">کلید خصوصی جدید (اختیاری)</label>

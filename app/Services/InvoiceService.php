@@ -3,7 +3,6 @@
 namespace Modules\MoadianYar\Services;
 
 use App\Models\Order;
-use Illuminate\Support\Facades\Crypt;
 use Modules\MoadianYar\Models\MoadianInvoice;
 use Modules\MoadianYar\Models\MoadianInvoiceItem;
 use Modules\MoadianYar\Models\MoadianLog;
@@ -127,6 +126,229 @@ class InvoiceService
             return ['ok' => true, 'message' => 'پیش‌نویس صورتحساب ساخته شد.', 'invoice' => $invoice];
         } catch (\Throwable $e) {
             MoadianLog::record('draft', 'ساخت پیش‌نویس سفارش #'.$order->id.' ناموفق: '.$e->getMessage(), 'error', null, $order->id);
+
+            return ['ok' => false, 'message' => $e->getMessage(), 'invoice' => null];
+        }
+    }
+
+    /**
+     * ساخت پیش‌نویس صورتحساب «دستی» — فروش خارج از فروشگاه (حضوری/آفلاین).
+     *
+     * برخلاف createDraftForOrder هیچ سفارشی وجود ندارد؛ خریدار و ردیف‌ها کامل
+     * از فرم ادمین می‌آیند و زنجیرهٔ حسابی رسمی (R4–R10) همین‌جا با همان
+     * قواعد mapping سفارش‌محور بازمحاسبه می‌شود تا خروجی یکسان بماند.
+     *
+     * ورودی: inty، فیلدهای خریدار (tob/tinb/bid/bpc) و items شامل
+     * sstid/sstt/am/mu/fee/dis/vra/product_id — ارقام فارسی با $normalize نرمال می‌شوند.
+     *
+     * @param  array<string, mixed>  $input
+     * @return array{ok: bool, message: string, invoice: ?MoadianInvoice}
+     */
+    public function createManualDraft(array $input): array
+    {
+        try {
+            if (! MoadianSetting::enabled('moadian_enabled')) {
+                return ['ok' => false, 'message' => 'پکیج مودیان‌یار غیرفعال است.'];
+            }
+
+            // ⚠️ نرمال‌سازی ورودی کاربر — ارقام فارسی/عربی و جداکننده‌های فارسی
+            // (تبدیل مستقیم (float) روی '۱۰۰٬۰۰۰' صفر می‌دهد و مبلغ را بی‌صدا صفر می‌کند!)
+            $normalize = fn ($value) => JalaliDate::latin(
+                str_replace([',', '،', '٬', ' ', '‌'], '', trim((string) $value))
+            );
+
+            $inty = ((string) ($input['inty'] ?? '1')) === '2' ? '2' : '1';
+
+            /* ─── خریدار ─── */
+            $tob = null;
+            $tinb = null;
+            $bid = null;
+            $bpc = null;
+
+            if ($inty === '1') {
+                $tinb = trim((string) ($input['tinb'] ?? ''));
+                $bid = trim((string) ($input['bid'] ?? ''));
+                $bpc = trim((string) ($input['bpc'] ?? ''));
+                $tobInput = trim((string) ($input['tob'] ?? ''));
+
+                // خریدار حقوقی (شمارهٔ اقتصادی) → tob=۲؛ حقیقی → tob=۱؛
+                // tob=۳/۴ (نهادهای خاص) هم کد/شناسهٔ ملی لازم دارند
+                $tob = $tobInput !== '' ? $tobInput : ($tinb !== '' ? '2' : '1');
+
+                if ($bid === '') {
+                    return ['ok' => false, 'message' => 'کد/شناسهٔ ملی خریدار برای صورتحساب نوع اول الزامی است.'];
+                }
+
+                if ($tob === '2' && $tinb === '') {
+                    return ['ok' => false, 'message' => 'برای خریدار حقوقی، «شمارهٔ اقتصادی» الزامی است.'];
+                }
+
+                // قاعدهٔ رسمی (اعتبارسنجی داخلی): خریدار بدون شمارهٔ اقتصادی،
+                // «کد/شناسهٔ ملی + کد پستی» هر دو را لازم دارد — همین‌جا
+                // واضح گفته می‌شود تا پیش‌نویسِ محکوم‌به‌رد ساخته نشود.
+                if ($tinb === '' && $bpc === '') {
+                    $bpcMessage = $tob === '1'
+                        ? 'برای خریدار حقیقی، «کد پستی خریدار» الزامی است (در کنار کد/شناسهٔ ملی).'
+                        : 'برای این نوع خریدار بدون شمارهٔ اقتصادی، «کد پستی خریدار» الزامی است (در کنار کد/شناسهٔ ملی).';
+
+                    return ['ok' => false, 'message' => $bpcMessage];
+                }
+            }
+
+            /* ─── ردیف‌ها ─── */
+            $rawItems = array_values(array_filter((array) ($input['items'] ?? []), fn ($row) => is_array($row)));
+
+            if ($rawItems === []) {
+                return ['ok' => false, 'message' => 'حداقل یک ردیف کالا/خدمت لازم است.'];
+            }
+
+            if (count($rawItems) > 100) {
+                return ['ok' => false, 'message' => 'حداکثر ۱۰۰ ردیف در هر صورتحساب مجاز است — تعداد ردیف‌ها را کم کنید.'];
+            }
+
+            $body = [];
+            $tprdis = 0;
+            $tdis = 0;
+            $tadis = 0;
+            $tvam = 0;
+            $tbill = 0;
+
+            foreach ($rawItems as $index => $row) {
+                $sstid = trim((string) ($row['sstid'] ?? ''));
+                $sstt = trim((string) ($row['sstt'] ?? ''));
+
+                // نام ردیف برای پیام خطا — عنوان اگر بود، وگرنه شمارهٔ ردیف
+                $rowName = $sstt !== '' ? mb_substr($sstt, 0, 40) : ('ردیف '.($index + 1));
+
+                if (! preg_match('/^[0-9]{7,20}$/', $sstid)) {
+                    return ['ok' => false, 'message' => 'شناسهٔ کالا/خدمت «'.$rowName.'» باید عددی ۷ تا ۲۰ رقمی باشد.'];
+                }
+
+                $am = (float) ($normalize($row['am'] ?? 0) ?: 0);
+                $fee = (float) ($normalize($row['fee'] ?? 0) ?: 0);
+                $dis = (float) ($normalize($row['dis'] ?? 0) ?: 0);
+                $vra = (float) ($normalize($row['vra'] ?? 0) ?: 0);
+
+                if ($am <= 0) {
+                    return ['ok' => false, 'message' => 'تعداد ردیف «'.$rowName.'» باید مثبت باشد.'];
+                }
+
+                if ($fee < 0 || $dis < 0) {
+                    return ['ok' => false, 'message' => 'مبلغ واحد یا تخفیف ردیف «'.$rowName.'» نمی‌تواند منفی باشد.'];
+                }
+
+                if ($vra < 0 || $vra > 100) {
+                    return ['ok' => false, 'message' => 'نرخ مالیات ردیف «'.$rowName.'» باید بین ۰ تا ۱۰۰ باشد.'];
+                }
+
+                // زنجیرهٔ حسابی رسمی — قطع (نه گرد)، همان قواعد updateCorrectionItems
+                $prdis = InvoiceMapper::trunc($am * $fee);
+                $disInt = min((int) floor($dis), $prdis);
+                $adis = $prdis - $disInt;
+                $vam = InvoiceMapper::trunc($adis * $vra / 100);
+                $tsstam = $adis + $vam;
+
+                // شرح حداکثر ۲۰۰ نویسه — همان سقف mapping سفارش‌محور؛ شرح بلندتر
+                // رد سامانه می‌شود، پس اینجا قطع می‌شود نه در لحظهٔ ارسال
+                $body[] = [
+                    'sstid' => $sstid,
+                    'sstt' => mb_substr($sstt !== '' ? $sstt : $sstid, 0, 200), // شرح خالی ⇒ شناسه به‌جای شرح
+                    'am' => InvoiceMapper::floor8($am),
+                    // mu باید کد عددی واحد اندازه‌گیری باشد — متنیِ نامعتبر ⇒ null
+                    // (در buildPayload با (int) کست می‌شود؛ رشتهٔ متنی بی‌صدا صفر می‌شد)
+                    'mu' => preg_match('/^[0-9]{1,4}$/', trim((string) ($row['mu'] ?? ''))) ? trim((string) $row['mu']) : null,
+                    'fee' => InvoiceMapper::floor8($fee),
+                    'prdis' => $prdis,
+                    'dis' => $disInt,
+                    'adis' => $adis,
+                    'vra' => $vra,
+                    'vam' => $vam,
+                    'tsstam' => $tsstam,
+                    'product_id' => filled($row['product_id'] ?? null) ? (int) $row['product_id'] : null,
+                    'item_type' => 'product',
+                ];
+
+                $tprdis += $prdis;
+                $tdis += $disInt;
+                $tadis += $adis;
+                $tvam += $vam;
+                $tbill += $tsstam;
+            }
+
+            /* ─── پرداخت (فقط نوع اول — نوع دوم طبق دستورالعمل بدون پرداخت) ─── */
+            $pmt = (int) (filled($input['pmt'] ?? null) ? $input['pmt'] : MoadianSetting::get('payment_method_default', '5'));
+            $pmt = max(1, min(7, $pmt));
+
+            // trn فقط رقم تا ۱۴ نویسه (فرمت رسمی) — رهگیری حروفی نادیده گرفته می‌شود
+            $trn = preg_match('/^[0-9]{1,14}$/', $normalize($input['trn'] ?? ''))
+                ? $normalize($input['trn'])
+                : null;
+
+            // قاعدهٔ هم‌سو با mapping سفارش‌محور: درگاه اینترنتی (pmt=۵) بدون شمارهٔ
+            // پیگیری معتبر ⇒ کل آرایهٔ پرداخت حذف می‌شود (خطای سامانه کمتر از نداشتنِ آن)
+            $payments = $inty === '1' && ! ($pmt === 5 && $trn === null)
+                ? [[
+                    // شکل JSON کامل و هم‌تراز با InvoiceMapper::buildPayments
+                    'iinn' => null,
+                    'trmn' => null,
+                    'trn' => $trn,
+                    'acn' => null,
+                    'pcn' => null,
+                    'pid' => null,
+                    'pmt' => $pmt,
+                    // دقت «روز» — الگوی buildPayments در InvoiceMapper
+                    'pdt' => now()->startOfDay()->getTimestamp() * 1000,
+                ]]
+                : [];
+
+            $invoice = new MoadianInvoice([
+                'order_id' => null,
+                'environment' => MoadianSetting::environment(),
+                'inty' => $inty,
+                'ins' => '1',
+                'inp' => (string) MoadianSetting::get('inp_default', '1'),
+                'tob' => $tob,
+                'tinb' => $tinb !== '' ? $tinb : null,
+                'bid' => $bid !== '' ? $bid : null,
+                'bpc' => $bpc !== '' ? $bpc : null,
+                'tprdis' => $tprdis,
+                'tdis' => $tdis,
+                'tadis' => $tadis,
+                'tvam' => $tvam,
+                'todam' => 0,
+                'tbill' => $tbill,
+                'setm' => $inty === '1' ? (string) MoadianSetting::get('settlement_method_default', '1') : null,
+                'status' => MoadianInvoice::STATUS_DRAFT,
+                'meta' => [
+                    'origin' => 'manual',
+                    'notes' => [],
+                    'payments' => $payments,
+                    'buyer' => [
+                        'tob'  => $tob,
+                        'tinb' => $tinb !== '' ? $tinb : null,
+                        'bid'  => $bid !== '' ? $bid : null,
+                        'bpc'  => $bpc !== '' ? $bpc : null,
+                    ],
+                    'mapped_at' => now()->toIso8601String(),
+                    'currency_unit' => MoadianSetting::get('currency_unit', 'rial'),
+                    'vat_mode' => MoadianSetting::get('vat_mode', 'inclusive'),
+                ],
+            ]);
+            $invoice->save();
+
+            $this->persistItems($invoice, $body);
+
+            MoadianLog::record(
+                'draft',
+                'پیش‌نویس دستی صورتحساب ساخته شد — '.count($body).' ردیف، مجموع '.number_format($tbill).' ریال.',
+                'info',
+                $invoice->id,
+                null
+            );
+
+            return ['ok' => true, 'message' => 'پیش‌نویس دستی صورتحساب ساخته شد — اعتبارسنجی و ارسال کنید.', 'invoice' => $invoice];
+        } catch (\Throwable $e) {
+            MoadianLog::record('draft', 'ساخت پیش‌نویس دستی صورتحساب ناموفق: '.$e->getMessage(), 'error');
 
             return ['ok' => false, 'message' => $e->getMessage(), 'invoice' => null];
         }
@@ -342,6 +564,11 @@ class InvoiceService
 
                 MoadianLog::record('inquiry', 'صورتحساب #'.$invoice->id.' در سامانه مودیان ثبت موفق شد.', 'success', $invoice->id, $invoice->order_id);
 
+                // پل حسابداری — فقط صورتحساب عملیاتی (سندباکس تستی‌اند)
+                if ($invoice->environment === 'live') {
+                    AccountingBridgeService::onInvoiceAccepted($invoice);
+                }
+
                 // قطعیت‌سازی ابطال — ابطالی (ins=3) ثبت موفق شد ⇒ اصلی «ابطال‌شده»
                 if ($invoice->ins === '3' && filled($invoice->irtaxid)) {
                     $original = MoadianInvoice::query()
@@ -355,6 +582,10 @@ class InvoiceService
                         $original->save();
 
                         MoadianLog::record('cancel', 'ابطال صورتحساب #'.$original->id.' قطعی شد (صورتحساب ابطالی #'.$invoice->id.' در سامانه ثبت موفق شد).', 'success', $original->id, $original->order_id);
+
+                        if ($original->environment === 'live') {
+                            AccountingBridgeService::onInvoiceCancelled($original);
+                        }
                     }
                 }
             } elseif ($status === 'FAILED') {
