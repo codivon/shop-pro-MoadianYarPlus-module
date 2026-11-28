@@ -224,6 +224,41 @@ class AiAssistantService
         return $this->chat($system, $user);
     }
 
+    /**
+     * مشاورهٔ ویزارد صدور گذشته‌نگر — تحلیل پرچم‌های کیفیت دادهٔ یک دستهٔ سفارش.
+     *
+     * ورودی فقط «شاخص تجمیعی» است (بدون هیچ دادهٔ خریدار) و خروجی فقط
+     * «مشاورهٔ متنی» — هیچ تغییری اعمال نمی‌کند و صدور را مسدود/مجاز نمی‌کند.
+     *
+     * @param  array<string, int|float>  $metrics
+     * @return string|null null یعنی AI در دسترس نبود یا پاسخ نداد
+     */
+    public function analyzeWizardBatch(array $metrics): ?string
+    {
+        if (! self::available()) {
+            return null;
+        }
+
+        $system = 'تو مشاور ارشد مالیاتی سامانه مودیان ایران هستی. ادمین یک فروشگاه می‌خواهد '
+            .'برای گروهی از سفارش‌های پرداخت‌شدهٔ گذشته، پیش‌نویس صورتحساب الکترونیکی بسازد. '
+            .'بر اساس شاخص‌های زیر در حداکثر ۴ خط فارسی روان راهنمایی کن: یک خط ریسک‌های اصلی '
+            .'دسته، یک خط ترتیب اقدام مشخص (چه چیزی را قبل از صدور درست کند)، یک خط نکتهٔ مهلت '
+            .'و نوع صورتحساب، یک خط توصیهٔ نهایی. بدون markdown و بدون فهرست شماره‌دار. '
+            .'یادآوری مهم: تاریخ صدور همه به امروز ثبت می‌شود و این مطابق قاعده است — تاریخ سفارش را نباید صدرصد تکرار کند.';
+
+        $user = 'تعداد سفارش انتخاب‌شده: '.JalaliDate::fa(number_format((float) ($metrics['selected'] ?? 0)))
+            ."\nنوع پیش‌فرض صورتحساب: ".(($metrics['intyDefault'] ?? 1) === 1 ? 'نوع ۱ (با اطلاعات خریدار)' : 'نوع ۲ (بدون الزام خریدار)')
+            ."\nکد ملی یا کد پستی خریدار ناقص: ".JalaliDate::fa(number_format((float) ($metrics['buyerMissing'] ?? 0)))
+            ."\nسفارش با کالای بدون ماپینگ شناسه: ".JalaliDate::fa(number_format((float) ($metrics['unmapped'] ?? 0)))
+            ." (مجموع ".JalaliDate::fa(number_format((float) ($metrics['unmappedProducts'] ?? 0)))." ردیف)"
+            ."\nشامل بازگشت وجه: ".JalaliDate::fa(number_format((float) ($metrics['refunded'] ?? 0)))
+            ."\nبدون شمارهٔ پیگیری پرداخت: ".JalaliDate::fa(number_format((float) ($metrics['noTracking'] ?? 0)))
+            ."\nمبلغ صفر/بدون ردیف قابل صورتحساب: ".JalaliDate::fa(number_format((float) ($metrics['zeroPayable'] ?? 0)))
+            ."\nپیرترین سفارش: ".JalaliDate::fa(number_format((float) ($metrics['oldestDays'] ?? 0))).' روز پیش';
+
+        return $this->chat($system, $user);
+    }
+
     /* ==================== درونی ==================== */
 
     /**

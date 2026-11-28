@@ -15,6 +15,7 @@ use Modules\MoadianYarPlus\Http\Controllers\Back\InvoicesController;
 use Modules\MoadianYarPlus\Http\Controllers\Back\LogsController;
 use Modules\MoadianYarPlus\Http\Controllers\Back\ReportController;
 use Modules\MoadianYarPlus\Http\Controllers\Back\SettingsController;
+use Modules\MoadianYarPlus\Http\Controllers\Back\WizardController;
 
 Route::prefix('admin/' . admin_route_prefix() . '/moadian-yar-plus')
     ->name('admin.moadian.')
@@ -41,6 +42,20 @@ Route::prefix('admin/' . admin_route_prefix() . '/moadian-yar-plus')
         Route::get('invoices/manual', [InvoicesController::class, 'createManual'])
             ->middleware(['can:moadian-yar-plus.invoices'])
             ->name('invoices.manual');
+
+        // ویزارد صدور گذشته‌نگر (فاز ۴) — فهرست + پیش‌بررسی + صدور گروهی
+        // ⚠️ قبل از روت invoices/{invoice} — «wizard» نباید پارامتر شود
+        Route::get('invoices/wizard', [WizardController::class, 'index'])
+            ->middleware(['can:moadian-yar-plus.invoices'])
+            ->name('invoices.wizard');
+
+        Route::post('invoices/wizard/precheck', [WizardController::class, 'precheck'])
+            ->middleware(['can:moadian-yar-plus.invoices'])
+            ->name('invoices.wizard-precheck');
+
+        Route::post('invoices/wizard/create', [WizardController::class, 'create'])
+            ->middleware(['can:moadian-yar-plus.invoices'])
+            ->name('invoices.wizard-create');
 
         Route::get('invoices/{invoice}', [InvoicesController::class, 'show'])
             ->middleware(['can:moadian-yar-plus.invoices'])

@@ -27,6 +27,7 @@
                     </div>
                 </div>
                 <div class="my-page-side">
+                    <a href="{{ route('admin.moadian.invoices.wizard') }}" class="my-btn my-btn--ghost my-btn--sm" title="صدور گروهی پیش‌نویس برای سفارش‌های پرداخت‌شدهٔ بدون صورتحساب (فروش‌های پیش از نصب پکیج)"><i class="fas fa-wand-magic-sparkles"></i> ویزارد فروش گذشته</a>
                     <a href="{{ route('admin.moadian.invoices.manual') }}" class="my-btn my-btn--primary" title="صدور صورتحساب برای فروش حضوری یا پایانه"><i class="fas fa-pen-to-square"></i> صدور دستی</a>
                     <form method="POST" action="{{ route('admin.moadian.invoices.store') }}" class="my-inline-form" title="ساخت پیش‌نویس صورتحساب برای یک سفارش پرداخت‌شده">
                         @csrf

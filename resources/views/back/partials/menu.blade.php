@@ -23,6 +23,7 @@
     $myItems = [
         ['perm' => 'moadian-yar-plus',          'route' => 'admin.moadian.dashboard',      'label' => 'داشبورد مودیان', 'active' => 'admin.moadian.dashboard*'],
         ['perm' => 'moadian-yar-plus.invoices', 'route' => 'admin.moadian.invoices.index', 'label' => 'صورتحساب‌ها',     'active' => 'admin.moadian.invoices*'],
+        ['perm' => 'moadian-yar-plus.invoices', 'route' => 'admin.moadian.invoices.wizard', 'label' => 'ویزارد فروش گذشته', 'active' => 'admin.moadian.invoices.wizard*'],
         ['perm' => 'moadian-yar-plus.invoices', 'route' => 'admin.moadian.report',         'label' => 'گزارش مالیاتی',  'active' => 'admin.moadian.report*'],
         ['perm' => 'moadian-yar-plus.goods',    'route' => 'admin.moadian.goods.index',    'label' => 'ماپینگ کالا',     'active' => 'admin.moadian.goods*'],
         ['perm' => 'moadian-yar-plus.logs',     'route' => 'admin.moadian.logs.index',     'label' => 'گزارش اجراها',    'active' => 'admin.moadian.logs*'],
