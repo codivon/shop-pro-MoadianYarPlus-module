@@ -1,0 +1,11 @@
+<?php
+
+namespace Modules\MoadianYar\Services;
+
+/**
+ * خطای پیکربندی مودیان — کلید/گواهی/clientId ناقص یا نامعتبر.
+ * قطعی است: تلاش مجدد بدون اصلاح تنظیمات بی‌فایده است.
+ */
+class MoadianConfigurationException extends \RuntimeException
+{
+}

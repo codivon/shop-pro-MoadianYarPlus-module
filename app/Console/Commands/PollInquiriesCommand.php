@@ -1,0 +1,62 @@
+<?php
+
+namespace Modules\MoadianYar\Console\Commands;
+
+use Illuminate\Console\Command;
+use Modules\MoadianYar\Models\MoadianSetting;
+use Modules\MoadianYar\Services\InquiryService;
+
+/**
+ * استعلام وضعیت صورتحساب‌های در انتظار + صف ارسال خودکار.
+ *
+ * در Schedule هر ۱۰ دقیقه فراخوانی می‌شود ولی فاصلهٔ واقعی با کلید
+ * poll_interval_minutes گارد می‌شود (pollDue) — فراخوانی مکرر هیچ بار
+ * اضافه‌ای به سامانهٔ مودیان ندارد (الگوی accounting:sync-inventory).
+ */
+class PollInquiriesCommand extends Command
+{
+    protected $signature = 'moadian:poll-inquiries {--force : اجرای بدون گارد فاصلهٔ زمانی}';
+
+    protected $description = 'مودیان‌یار: استعلام وضعیت صورتحساب‌های در انتظار + ارسال صف (اگر ارسال خودکار فعال باشد)';
+
+    /** آخرین اجرای موفق — کلید Cache با TTL فاصلهٔ تنظیم‌شده */
+    private const DUE_CACHE = 'moadian-yar.poll.due';
+
+    public function handle(InquiryService $service): int
+    {
+        if (! MoadianSetting::enabled('moadian_enabled')) {
+            $this->components->info('پکیج مودیان‌یار غیرفعال است.');
+
+            return self::SUCCESS;
+        }
+
+        if (! $this->option('force') && ! $this->isDue()) {
+            return self::SUCCESS; // هنوز وقتش نشده — فراخوانی مکرر بی‌هزینه رد می‌شود
+        }
+
+        $stats = $service->run();
+
+        cache([self::DUE_CACHE => now()->timestamp], now()->addMinutes(MoadianSetting::pollIntervalMinutes()));
+
+        $this->components->info(sprintf(
+            'استعلام: %d صورتحساب بررسی شد — ارسال: %d — خطا: %d',
+            $stats['inquired'],
+            $stats['sent'],
+            $stats['errors']
+        ));
+
+        return self::SUCCESS;
+    }
+
+    /** آیا فاصلهٔ تنظیم‌شدهٔ استعلام گذشته است؟ */
+    protected function isDue(): bool
+    {
+        $last = cache(self::DUE_CACHE);
+
+        if (! $last) {
+            return true;
+        }
+
+        return now()->timestamp - (int) $last >= MoadianSetting::pollIntervalMinutes() * 60;
+    }
+}

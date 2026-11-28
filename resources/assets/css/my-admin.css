@@ -1,0 +1,279 @@
+/* ==========================================================================
+   پکیج مودیان‌یار پلاس — استایل اسکوپ‌شدهٔ ادمین (my-)
+   پالت سبز تیره + amber (هویت مالیاتی) — بدون آبی
+   اقتباس از الگوی پکیج حسابداری (پایهٔ ac-admin.css)
+   ========================================================================== */
+
+.my-scope {
+    --my-green-50: #ecfdf5;
+    --my-green-100: #d1fae5;
+    --my-green-200: #a7f3d0;
+    --my-green-600: #059669;
+    --my-green-700: #047857;
+    --my-green-800: #065f46;
+    --my-green-900: #064e3b;
+    --my-amber-50: #fffbeb;
+    --my-amber-200: #fde68a;
+    --my-amber-600: #d97706;
+    --my-amber-700: #b45309;
+    --my-violet-50: #f5f3ff;
+    --my-violet-100: #ede9fe;
+    --my-violet-700: #6d28d9;
+    --my-ink: #1f2937;
+    --my-muted: #6b7280;
+    --my-line: #e5e7eb;
+    --my-ok: #15803d;
+    --my-ok-bg: #f0fdf4;
+    --my-warn: #b45309;
+    --my-warn-bg: #fffbeb;
+    --my-danger: #dc2626;
+    --my-danger-bg: #fef2f2;
+    --my-info: #0f766e;
+    --my-info-bg: #f0fdfa;
+    font-family: inherit;
+    color: var(--my-ink);
+}
+
+/* ---------- سربرگ صفحه ---------- */
+.my-scope .my-page-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+.my-scope .my-page-head-main { display: flex; align-items: center; gap: 14px; }
+.my-scope .my-page-icon {
+    width: 52px; height: 52px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, var(--my-green-600), var(--my-green-900));
+    color: #fff;
+    font-size: 22px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 8px 20px rgba(4, 120, 87, .28);
+    flex: none;
+}
+.my-scope .my-page-title { margin: 0; font-size: 20px; font-weight: 800; }
+.my-scope .my-page-desc { margin: 2px 0 0; font-size: 13px; color: var(--my-muted); }
+.my-scope .my-page-side { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* ---------- دکمه‌ها ---------- */
+.my-scope .my-btn {
+    display: inline-flex; align-items: center; gap: 7px;
+    border-radius: 11px;
+    padding: 10px 16px;
+    font-size: 13.5px; font-weight: 600;
+    border: 1px solid transparent;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all .18s ease;
+    line-height: 1;
+}
+.my-scope .my-btn--sm { padding: 7px 11px; font-size: 12px; border-radius: 8px; }
+.my-scope .my-btn--xs { padding: 5px 9px; font-size: 11.5px; border-radius: 7px; gap: 5px; }
+.my-scope .my-btn--primary { background: var(--my-green-700); color: #fff; box-shadow: 0 6px 16px rgba(4, 120, 87, .25); }
+.my-scope .my-btn--primary:hover { background: var(--my-green-800); color: #fff; transform: translateY(-1px); }
+.my-scope .my-btn--amber { background: var(--my-amber-600); color: #fff; box-shadow: 0 6px 16px rgba(217, 119, 6, .25); }
+.my-scope .my-btn--amber:hover { background: var(--my-amber-700); color: #fff; transform: translateY(-1px); }
+.my-scope .my-btn--danger { background: var(--my-danger); color: #fff; }
+.my-scope .my-btn--danger:hover { background: #b91c1c; color: #fff; }
+.my-scope .my-btn--ghost { background: #fff; color: var(--my-ink); border-color: var(--my-line); }
+.my-scope .my-btn--ghost:hover { border-color: var(--my-green-200); color: var(--my-green-700); background: var(--my-green-50); }
+.my-scope .my-btn:disabled { opacity: .55; cursor: not-allowed; transform: none !important; }
+
+/* ---------- هشدارها و نکته‌ها ---------- */
+.my-scope .my-alert { display: flex; align-items: center; gap: 10px; border-radius: 12px; padding: 12px 16px; font-size: 13.5px; margin-bottom: 14px; border: 1px solid; line-height: 1.9; }
+.my-scope .my-alert--success { background: var(--my-ok-bg); color: var(--my-ok); border-color: #bbf7d0; }
+.my-scope .my-alert--danger { background: var(--my-danger-bg); color: var(--my-danger); border-color: #fecaca; }
+.my-scope .my-alert--warn { background: var(--my-warn-bg); color: var(--my-warn); border-color: var(--my-amber-200); }
+.my-scope .my-alert--info { background: var(--my-info-bg); color: var(--my-info); border-color: #99f6e4; }
+.my-scope .my-link { color: inherit; font-weight: 700; text-decoration: underline; }
+.my-scope .my-note {
+    display: flex; align-items: center; gap: 8px;
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 12.5px;
+    color: var(--my-muted);
+    background: #fafafa;
+    border: 1px dashed var(--my-line);
+    margin-bottom: 14px;
+}
+
+/* ---------- کارت‌ها ---------- */
+.my-scope .my-card { background: #fff; border: 1px solid var(--my-line); border-radius: 16px; padding: 18px; margin-bottom: 16px; box-shadow: 0 1px 2px rgba(0, 0, 0, .04); }
+.my-scope .my-card__head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
+.my-scope .my-card__chip { width: 38px; height: 38px; flex: none; border-radius: 11px; background: var(--my-green-50); color: var(--my-green-700); font-size: 15px; display: flex; align-items: center; justify-content: center; }
+.my-scope .my-card__chip--amber { background: var(--my-amber-50); color: var(--my-amber-700); }
+.my-scope .my-card__title { margin: 0; font-size: 15px; font-weight: 800; }
+.my-scope .my-card__desc { margin: 3px 0 0; font-size: 12.5px; color: var(--my-muted); }
+.my-scope .my-card__foot { margin-top: 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.my-scope .my-card--actions { text-align: center; padding: 14px; }
+
+/* ---------- گرید ---------- */
+.my-scope .my-grid { display: grid; gap: 16px; grid-template-columns: 1fr; }
+@media (min-width: 992px) {
+    .my-scope .my-grid { grid-template-columns: 1fr 1fr; }
+    .my-scope .my-grid--2 + .my-grid--2 { grid-template-columns: 1fr; }
+}
+@media (max-width: 576px) {
+    .my-scope .my-page-head-main { align-items: flex-start; }
+}
+
+/* ---------- آمار ---------- */
+.my-scope .my-stats { display: grid; gap: 12px; grid-template-columns: repeat(2, 1fr); margin-bottom: 16px; }
+@media (min-width: 768px) { .my-scope .my-stats { grid-template-columns: repeat(4, 1fr); } }
+.my-scope .my-stat { display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid var(--my-line); border-radius: 14px; padding: 14px; }
+.my-scope .my-stat__icon { width: 42px; height: 42px; flex: none; border-radius: 12px; background: var(--my-green-50); color: var(--my-green-700); font-size: 17px; display: flex; align-items: center; justify-content: center; }
+.my-scope .my-stat--ok .my-stat__icon { background: var(--my-ok-bg); color: var(--my-ok); }
+.my-scope .my-stat--warn .my-stat__icon { background: var(--my-warn-bg); color: var(--my-warn); }
+.my-scope .my-stat--danger .my-stat__icon { background: var(--my-danger-bg); color: var(--my-danger); }
+.my-scope .my-stat--muted .my-stat__icon { background: #f3f4f6; color: var(--my-muted); }
+.my-scope .my-stat__num { display: block; font-size: 18px; font-weight: 800; }
+.my-scope .my-stat__label { display: block; font-size: 12px; color: var(--my-muted); margin-top: 2px; }
+
+/* ---------- نمودار میله‌ای ---------- */
+.my-scope .my-bars { display: flex; align-items: flex-end; gap: 6px; height: 140px; padding-top: 10px; }
+.my-scope .my-bar { flex: 1; min-height: 6px; background: linear-gradient(180deg, var(--my-green-600), var(--my-green-200)); border-radius: 6px 6px 3px 3px; transition: opacity .2s; }
+.my-scope .my-bar:hover { opacity: .8; }
+
+/* ---------- جدول ---------- */
+.my-scope .my-table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--my-line); }
+.my-scope .my-table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 640px; }
+.my-scope .my-table thead th { background: var(--my-green-50); color: var(--my-green-800); font-weight: 700; padding: 11px 12px; text-align: right; white-space: nowrap; }
+.my-scope .my-table tbody td { padding: 11px 12px; border-top: 1px solid var(--my-line); vertical-align: middle; }
+.my-scope .my-table tbody tr:hover { background: #fafafa; }
+.my-scope .my-table__error { color: var(--my-muted); font-size: 12px; }
+.my-scope code { background: var(--my-green-50); color: var(--my-green-800); border-radius: 6px; padding: 2px 7px; font-size: 12px; }
+.my-scope .my-mono, .my-scope .my-mono-input {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    direction: ltr;
+    unicode-bidi: embed;
+    font-size: 12px;
+    letter-spacing: .2px;
+}
+
+/* ---------- بج ---------- */
+.my-scope .my-badge { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 11px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+.my-scope .my-badge--ok { background: var(--my-ok-bg); color: var(--my-ok); }
+.my-scope .my-badge--danger { background: var(--my-danger-bg); color: var(--my-danger); }
+.my-scope .my-badge--warn { background: var(--my-warn-bg); color: var(--my-warn); }
+.my-scope .my-badge--info { background: var(--my-info-bg); color: var(--my-info); }
+.my-scope .my-badge--violet { background: var(--my-violet-50); color: var(--my-violet-700); }
+.my-scope .my-badge--muted { background: #f3f4f6; color: var(--my-muted); }
+
+/* ---------- بج وضعیت صورتحساب ---------- */
+.my-scope .my-badge--draft { background: #f3f4f6; color: #4b5563; }
+.my-scope .my-badge--validated { background: var(--my-violet-50); color: var(--my-violet-700); }
+.my-scope .my-badge--queued { background: var(--my-violet-100); color: var(--my-violet-700); }
+.my-scope .my-badge--sending { background: var(--my-warn-bg); color: var(--my-warn); }
+.my-scope .my-badge--pending { background: var(--my-warn-bg); color: var(--my-warn); }
+.my-scope .my-badge--success { background: var(--my-ok-bg); color: var(--my-ok); }
+.my-scope .my-badge--failed { background: var(--my-danger-bg); color: var(--my-danger); }
+.my-scope .my-badge--cancelled { background: #f3f4f6; color: #6b7280; }
+
+/* ---------- بج سطح لاگ ---------- */
+.my-scope .my-badge--level-info { background: var(--my-info-bg); color: var(--my-info); }
+.my-scope .my-badge--level-success { background: var(--my-ok-bg); color: var(--my-ok); }
+.my-scope .my-badge--level-warn { background: var(--my-warn-bg); color: var(--my-warn); }
+.my-scope .my-badge--level-error { background: var(--my-danger-bg); color: var(--my-danger); }
+
+/* ---------- کلید/مقدار ---------- */
+.my-scope .my-kv { display: grid; gap: 8px; }
+.my-scope .my-kv__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 12px; background: #fafafa; border: 1px solid var(--my-line); border-radius: 10px; font-size: 13px; }
+.my-scope .my-kv__row small { color: var(--my-muted); }
+
+/* ---------- فرم ---------- */
+.my-scope .my-field { margin-bottom: 14px; }
+.my-scope .my-field label { display: block; font-size: 12.5px; font-weight: 700; margin-bottom: 6px; }
+.my-scope .my-field__hint { display: block; color: var(--my-muted); font-size: 11.5px; margin-top: 5px; line-height: 1.9; }
+.my-scope .my-input { width: 100%; border: 1px solid var(--my-line); border-radius: 10px; padding: 10px 12px; font-size: 13.5px; background: #fff; color: var(--my-ink); transition: border-color .15s, box-shadow .15s; }
+.my-scope .my-input:focus { outline: none; border-color: var(--my-green-600); box-shadow: 0 0 0 3px var(--my-green-100); }
+.my-scope .my-input--sm { width: auto; min-width: 150px; padding: 8px 10px; font-size: 12.5px; }
+select.my-scope .my-input, .my-scope select.my-input { height: auto; }
+.my-scope textarea.my-input { min-height: 110px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; direction: ltr; text-align: left; line-height: 1.8; }
+.my-scope .my-inline-form { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.my-scope .my-filter { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; background: #fff; border: 1px solid var(--my-line); border-radius: 12px; padding: 12px; margin-bottom: 14px; }
+.my-scope .my-file-input { padding: 7px 10px; font-size: 12.5px; }
+
+/* ---------- اکشن‌های داخل جدول و سلول ماپینگ ---------- */
+.my-scope .my-row-actions { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.my-scope .my-row-actions form { display: inline-flex; margin: 0; }
+.my-scope .my-map-cell { position: relative; min-width: 320px; }
+
+/* ---------- جست‌وجوی زندهٔ شناسه کالا ---------- */
+.my-scope .my-search-box { position: relative; margin-top: 6px; }
+.my-scope .my-search-results {
+    position: absolute;
+    top: calc(100% + 4px);
+    inset-inline-start: 0;
+    z-index: 30;
+    width: min(420px, 88vw);
+    max-height: 240px;
+    overflow-y: auto;
+    background: #fff;
+    border: 1px solid var(--my-line);
+    border-radius: 12px;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, .14);
+    padding: 6px;
+    display: none;
+}
+.my-scope .my-search-results.is-open { display: block; }
+.my-scope .my-search-item { display: block; width: 100%; text-align: right; border: 0; background: transparent; border-radius: 8px; padding: 8px 10px; font-size: 12.5px; cursor: pointer; line-height: 1.8; }
+.my-scope .my-search-item:hover { background: var(--my-green-50); }
+.my-scope .my-search-item .my-mono { color: var(--my-green-700); font-weight: 700; }
+.my-scope .my-search-item small { color: var(--my-muted); display: block; }
+
+/* ---------- جزئیات بازشو (payload/context) ---------- */
+.my-scope details.my-details { border: 1px solid var(--my-line); border-radius: 12px; background: #fafafa; overflow: hidden; }
+.my-scope details.my-details > summary { cursor: pointer; padding: 10px 14px; font-size: 12.5px; font-weight: 700; color: var(--my-green-800); background: var(--my-green-50); list-style: none; display: flex; align-items: center; gap: 8px; }
+.my-scope details.my-details > summary::-webkit-details-marker { display: none; }
+.my-scope details.my-details > summary::before { content: '\f105'; font-family: 'Font Awesome 6 Free'; font-weight: 900; font-size: 11px; transition: transform .15s; }
+.my-scope details.my-details[open] > summary::before { transform: rotate(-90deg); }
+.my-scope details.my-details > .my-details__body { padding: 12px 14px; }
+.my-scope pre.my-pre {
+    margin: 0;
+    max-height: 420px;
+    overflow: auto;
+    background: #0b1220;
+    color: #d1fae5;
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 11.5px;
+    line-height: 1.9;
+    direction: ltr;
+    text-align: left;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* ---------- سوییچ ---------- */
+.my-scope .my-toggle { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border: 1px solid var(--my-line); border-radius: 12px; margin-bottom: 10px; cursor: pointer; transition: border-color .15s, background .15s; }
+.my-scope .my-toggle:hover { border-color: var(--my-green-200); background: var(--my-green-50); }
+.my-scope .my-toggle--lead { background: var(--my-green-50); border-color: var(--my-green-200); }
+.my-scope .my-toggle input { display: none; }
+.my-scope .my-toggle__track { width: 42px; height: 24px; flex: none; background: #d1d5db; border-radius: 999px; position: relative; transition: background .18s; }
+.my-scope .my-toggle__track::after { content: ''; position: absolute; top: 3px; inset-inline-start: 3px; width: 18px; height: 18px; background: #fff; border-radius: 50%; transition: transform .18s; box-shadow: 0 1px 3px rgba(0, 0, 0, .2); }
+[dir="rtl"] .my-scope .my-toggle__track::after { inset-inline-start: auto; inset-inline-end: 3px; transform: none; }
+[dir="rtl"] .my-scope .my-toggle input:checked + .my-toggle__track::after { transform: translateX(-18px); }
+.my-scope .my-toggle input:checked ~ .my-toggle__track { background: var(--my-green-700); }
+.my-scope .my-toggle__text { display: flex; flex-direction: column; gap: 2px; }
+.my-scope .my-toggle__text b { font-size: 13.5px; }
+.my-scope .my-toggle__text small { color: var(--my-muted); font-size: 11.5px; line-height: 1.9; }
+
+/* ---------- فهرست‌ها و گام‌ها ---------- */
+.my-scope .my-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+.my-scope .my-list li { display: flex; align-items: flex-start; gap: 9px; font-size: 13px; line-height: 1.9; }
+.my-scope .my-list li i { color: var(--my-green-700); margin-top: 5px; flex: none; font-size: 12px; }
+.my-scope .my-steps { margin: 0; padding: 0; list-style: none; counter-reset: mystep; display: grid; gap: 12px; }
+.my-scope .my-steps li { counter-increment: mystep; position: relative; padding: 11px 14px; padding-inline-start: 46px; background: #fafafa; border: 1px solid var(--my-line); border-radius: 12px; font-size: 13px; line-height: 1.9; }
+.my-scope .my-steps li::before { content: counter(mystep); position: absolute; inset-inline-start: 12px; top: 12px; width: 24px; height: 24px; background: var(--my-green-700); color: #fff; border-radius: 50%; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.my-scope .my-steps li b { color: var(--my-green-800); }
+
+/* ---------- خطاها و هشدارهای اعتبارسنجی ---------- */
+.my-scope .my-error-list, .my-scope .my-warning-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.my-scope .my-error-list li { background: var(--my-danger-bg); color: var(--my-danger); border: 1px solid #fecaca; border-radius: 10px; padding: 8px 12px; font-size: 12.5px; line-height: 1.9; }
+.my-scope .my-warning-list li { background: var(--my-warn-bg); color: var(--my-warn); border: 1px solid var(--my-amber-200); border-radius: 10px; padding: 8px 12px; font-size: 12.5px; line-height: 1.9; }
+
+/* ---------- خالی / صفحه‌بندی / تست اتصال / سندباکس ---------- */
+.my-scope .my-empty { text-align: center; padding: 34px 16px; color: var(--my-muted); font-size: 13px; }
+.my-scope .my-empty i { display: block; font-size: 26px; margin-bottom: 10px; opacity: .5; }
+.my-scope .my-paginate { margin-top: 14px; }
+.my-scope .my-paginate .pagination { margin: 0; }
+.my-scope .my-test-result { font-size: 12.5px; font-weight: 600; }
+.my-scope .my-test-result.is-ok { color: var(--my-ok); }
+.my-scope .my-test-result.is-bad { color: var(--my-danger); }
+.my-scope .my-sandbox-warn { display: none; }
+.my-scope .my-sandbox-warn.is-visible { display: flex; }

@@ -1,0 +1,687 @@
+<?php
+
+namespace Modules\MoadianYar\Services;
+
+use App\Models\Order;
+use Illuminate\Support\Facades\Crypt;
+use Modules\MoadianYar\Models\MoadianInvoice;
+use Modules\MoadianYar\Models\MoadianInvoiceItem;
+use Modules\MoadianYar\Models\MoadianLog;
+use Modules\MoadianYar\Models\MoadianSetting;
+
+/**
+ * موتور اصلی مودیان‌یار — چرخهٔ کامل صورتحساب الکترونیکی.
+ *
+ * اصول ایمنی (الگوی SyncService پکیج حسابداری):
+ *   • idempotency — یگانهٔ (order_id, environment)؛ تلاش دوباره هرگز رکورد دوباره نمی‌سازد
+ *   • نشت‌ناپذیری — هیچ استثنایی به فلوی سفارش/پنل نشت نمی‌کند؛ به status + لاگ تبدیل می‌شود
+ *   • taxid یک‌بار برای همیشه — بازتولید taxid خطای 0300101 سامانه را می‌آورد
+ *   • خطای شبکه ≠ رد — بعد از ارسالِ نامطمئن، status=pending و استعلام قضاوت می‌کند
+ */
+class InvoiceService
+{
+    public function __construct(
+        protected InvoiceMapper $mapper = new InvoiceMapper(),
+        protected InvoiceValidator $validator = new InvoiceValidator(),
+        protected MoadianClient $client = new MoadianClient(),
+    ) {
+    }
+
+    /* ==================== پیش‌نویس ==================== */
+
+    /**
+     * ساخت پیش‌نویس صورتحساب برای سفارش — idempotent.
+     *
+     * @return array{ok: bool, message: string, invoice: ?MoadianInvoice}
+     */
+    public function createDraftForOrder(Order $order): array
+    {
+        try {
+            if (! MoadianSetting::enabled('moadian_enabled')) {
+                return ['ok' => false, 'message' => 'پکیج مودیان‌یار غیرفعال است.'];
+            }
+
+            $environment = MoadianSetting::environment();
+
+            $existing = MoadianInvoice::query()
+                ->where('order_id', $order->id)
+                ->where('environment', $environment)
+                ->first();
+
+            if ($existing !== null && $existing->status !== MoadianInvoice::STATUS_FAILED) {
+                return ['ok' => true, 'message' => 'صورتحساب این سفارش از قبل موجود است.', 'invoice' => $existing];
+            }
+
+            $mapped = $this->mapper->mapOrder($order);
+
+            $invoice = $existing ?: new MoadianInvoice([
+                'order_id' => $order->id,
+                'environment' => $environment,
+            ]);
+
+            $invoice->inty = (string) ($mapped['header']['inty'] ?? '1');
+            $invoice->ins = '1';
+            $invoice->inp = (string) ($mapped['header']['inp'] ?? '1');
+            $invoice->tob = $mapped['buyer']['tob'] !== null ? (string) $mapped['buyer']['tob'] : null;
+            $invoice->tinb = $mapped['buyer']['tinb'];
+            $invoice->bid = $mapped['buyer']['bid'];
+            $invoice->bpc = $mapped['buyer']['bpc'];
+            $invoice->tprdis = (int) $mapped['header']['tprdis'];
+            $invoice->tdis = (int) $mapped['header']['tdis'];
+            $invoice->tadis = (int) $mapped['header']['tadis'];
+            $invoice->tvam = (int) $mapped['header']['tvam'];
+            $invoice->todam = (int) $mapped['header']['todam'];
+            $invoice->tbill = (int) $mapped['header']['tbill'];
+            $invoice->setm = isset($mapped['header']['setm']) ? (string) $mapped['header']['setm'] : null;
+            $invoice->status = MoadianInvoice::STATUS_DRAFT;
+            $invoice->error_code = null;
+            $invoice->error_message = null;
+            $invoice->meta = [
+                'origin' => $existing === null ? 'auto' : ($existing->meta['origin'] ?? 'auto'),
+                'notes' => $mapped['notes'],
+                'payments' => $mapped['payments'],
+                'buyer' => $mapped['buyer'],
+                'mapped_at' => now()->toIso8601String(),
+                'currency_unit' => MoadianSetting::get('currency_unit', 'rial'),
+                'vat_mode' => MoadianSetting::get('vat_mode', 'inclusive'),
+            ];
+            $invoice->save();
+
+            // ردیف‌ها — بازسازی کامل
+            if ($existing !== null) {
+                $existing->items()->delete();
+            }
+
+            foreach ($mapped['body'] as $line) {
+                MoadianInvoiceItem::query()->create([
+                    'moadian_invoice_id' => $invoice->id,
+                    'sstid' => (string) $line['sstid'],
+                    'sstt' => (string) $line['sstt'],
+                    'am' => (float) $line['am'],
+                    'mu' => (string) $line['mu'],
+                    'fee' => (float) $line['fee'],
+                    'prdis' => (int) $line['prdis'],
+                    'dis' => (int) $line['dis'],
+                    'adis' => (int) $line['adis'],
+                    'vra' => (float) $line['vra'],
+                    'vam' => (int) $line['vam'],
+                    'tsstam' => (int) $line['tsstam'],
+                    'product_id' => $line['product_id'],
+                    'item_type' => (string) $line['item_type'],
+                ]);
+            }
+
+            foreach ($mapped['notes'] as $note) {
+                MoadianLog::record('draft', $note, 'warn', $invoice->id, $order->id);
+            }
+
+            MoadianLog::record(
+                'draft',
+                'پیش‌نویس صورتحساب سفارش #'.$order->id.' ساخته شد — '.$invoice->items()->count().' ردیف، مجموع '.number_format($invoice->tbill).' ریال.',
+                'info',
+                $invoice->id,
+                $order->id
+            );
+
+            return ['ok' => true, 'message' => 'پیش‌نویس صورتحساب ساخته شد.', 'invoice' => $invoice];
+        } catch (\Throwable $e) {
+            MoadianLog::record('draft', 'ساخت پیش‌نویس سفارش #'.$order->id.' ناموفق: '.$e->getMessage(), 'error', null, $order->id);
+
+            return ['ok' => false, 'message' => $e->getMessage(), 'invoice' => null];
+        }
+    }
+
+    /* ==================== اعتبارسنجی ==================== */
+
+    /**
+     * اعتبارسنجی کامل و آماده‌سازی payload نهایی — تولید taxid/inno/تاریخ‌ها.
+     *
+     * @return array{ok: bool, message: string, result?: array, invoice?: MoadianInvoice}
+     */
+    public function validateInvoice(MoadianInvoice $invoice, bool $persist = true): array
+    {
+        try {
+            $this->assertConfigured();
+
+            $payload = $this->buildPayload($invoice);
+
+            $result = $this->validator->validate(
+                $payload['header'],
+                $payload['body'],
+                $payload['payments']
+            );
+
+            if ($persist) {
+                if ($result['valid']) {
+                    if ($invoice->status === MoadianInvoice::STATUS_DRAFT || $invoice->status === MoadianInvoice::STATUS_FAILED) {
+                        $invoice->status = MoadianInvoice::STATUS_VALIDATED;
+                    }
+                    $invoice->error_code = null;
+                    $invoice->error_message = null;
+                } else {
+                    $invoice->error_message = implode(' | ', array_slice($result['errors'], 0, 5));
+                }
+
+                $invoice->meta = array_merge((array) $invoice->meta, [
+                    'payload' => $payload,
+                    'validation' => [
+                        'valid' => $result['valid'],
+                        'errors' => $result['errors'],
+                        'warnings' => $result['warnings'],
+                        'checked_at' => now()->toIso8601String(),
+                    ],
+                ]);
+                $invoice->save();
+
+                MoadianLog::record(
+                    'validate',
+                    $result['valid']
+                        ? 'اعتبارسنجی صورتحساب #'.$invoice->id.' موفق بود (taxid: '.$invoice->taxid.').'
+                        : 'اعتبارسنجی صورتحساب #'.$invoice->id.' ناموفق: '.implode(' | ', array_slice($result['errors'], 0, 3)),
+                    $result['valid'] ? 'success' : 'error',
+                    $invoice->id,
+                    $invoice->order_id,
+                    ['errors' => $result['errors'], 'warnings' => $result['warnings']]
+                );
+            }
+
+            return ['ok' => $result['valid'], 'message' => $result['valid'] ? 'اعتبارسنجی موفق بود.' : 'اعتبارسنجی ناموفق بود.', 'result' => $result, 'invoice' => $invoice];
+        } catch (\Throwable $e) {
+            MoadianLog::record('validate', 'خطای اعتبارسنجی صورتحساب #'.$invoice->id.': '.$e->getMessage(), 'error', $invoice->id, $invoice->order_id);
+
+            return ['ok' => false, 'message' => $e->getMessage()];
+        }
+    }
+
+    /* ==================== ارسال ==================== */
+
+    /**
+     * ارسال صورتحساب به سامانه — فقط از وضعیت‌های مجاز.
+     *
+     * @return array{ok: bool, message: string}
+     */
+    public function sendInvoice(MoadianInvoice $invoice): array
+    {
+        try {
+            if (! in_array($invoice->status, MoadianInvoice::SENDABLE, true)) {
+                return ['ok' => false, 'message' => 'این صورتحساب در وضعیت «'.$invoice->statusLabel().'» قابل ارسال نیست.'];
+            }
+
+            if ($invoice->attempts >= max(1, (int) MoadianSetting::get('max_send_attempts', '5'))) {
+                return ['ok' => false, 'message' => 'سقف تلاش ارسال ('.MoadianSetting::get('max_send_attempts').') پر شده است.'];
+            }
+
+            $this->assertConfigured();
+
+            // اعتبارسنجی + تولید taxid (اگر هنوز ندارد)
+            $validation = $this->validateInvoice($invoice);
+            if (! $validation['ok']) {
+                return ['ok' => false, 'message' => 'اعتبارسنجی ناموفق: '.implode(' | ', array_slice($validation['result']['errors'] ?? [], 0, 3))];
+            }
+
+            $invoice->status = MoadianInvoice::STATUS_SENDING;
+            $invoice->attempts += 1;
+            $invoice->save();
+
+            $payload = $invoice->meta['payload'] ?? null;
+            if ($payload === null) {
+                throw new \RuntimeException('payload اعتبارسنجی‌شده یافت نشد — دوباره اعتبارسنجی کنید.');
+            }
+
+            $packet = $this->client->buildInvoicePacket(
+                $payload['header'],
+                $payload['body'],
+                $payload['payments'] ?? []
+            );
+
+            $response = $this->client->sendInvoice([$packet]);
+
+            // استخراج uid/reference از پاسخ — ساختارهای مختلف سامانه پوشش داده می‌شود
+            [$uid, $reference] = $this->extractUidAndReference($response, $packet);
+
+            $invoice->status = MoadianInvoice::STATUS_PENDING;
+            $invoice->uid = $uid ?: ($invoice->uid ?: $packet['header']['requestTraceId']);
+            $invoice->reference_number = $reference;
+            $invoice->sent_at = now();
+            $invoice->error_code = null;
+            $invoice->error_message = null;
+            $invoice->meta = array_merge((array) $invoice->meta, [
+                'sent_packet_trace' => $packet['header']['requestTraceId'],
+                'send_response' => $this->trimResponse($response),
+            ]);
+            $invoice->save();
+
+            MoadianLog::record(
+                'send',
+                'صورتحساب #'.$invoice->id.' به سامانه تحویل شد — uid: '.($invoice->uid ?? '-'),
+                'success',
+                $invoice->id,
+                $invoice->order_id
+            );
+
+            // استعلام نخست بلافاصله بعد از ۳ ثانیه ممکن نیست در کرون —
+            // نخستین استعلام با کرون poll انجام می‌شود (poll_after_minutes).
+
+            return ['ok' => true, 'message' => 'صورتحساب به سامانه مودیان تحویل شد — منتظر نتیجهٔ استعلام.'];
+        } catch (MoadianTransportException $e) {
+            // ⚠️ وضعیت معلوم نیست — ممکن است ثبت شده باشد؛ pending نه failed
+            $invoice->status = MoadianInvoice::STATUS_PENDING;
+            $invoice->uid = $invoice->uid ?: ('net-'.bin2hex(random_bytes(8)));
+            $invoice->error_message = 'خطای شبکه پس از ارسال: '.$e->getMessage().' — نتیجه با استعلام تعیین می‌شود.';
+            $invoice->save();
+
+            MoadianLog::record('send', 'خطای ترنسپورت در ارسال صورتحساب #'.$invoice->id.': '.$e->getMessage(), 'warn', $invoice->id, $invoice->order_id);
+
+            return ['ok' => false, 'message' => 'خطای شبکه — صورتحساب به حالت استعلام رفت.'];
+        } catch (MoadianRejectionException $e) {
+            $invoice->status = MoadianInvoice::STATUS_FAILED;
+            $invoice->error_code = $this->extractErrorCode($e);
+            $invoice->error_message = mb_substr($e->getMessage(), 0, 900);
+            $invoice->meta = array_merge((array) $invoice->meta, ['reject_response' => $this->trimResponse($e->response())]);
+            $invoice->save();
+
+            MoadianLog::record('send', 'سامانه مودیان صورتحساب #'.$invoice->id.' را رد کرد: '.$e->getMessage(), 'error', $invoice->id, $invoice->order_id);
+
+            return ['ok' => false, 'message' => 'سامانه مودیان درخواست را رد کرد: '.$e->getMessage()];
+        } catch (\Throwable $e) {
+            $invoice->status = MoadianInvoice::STATUS_FAILED;
+            $invoice->error_message = mb_substr($e->getMessage(), 0, 900);
+            $invoice->save();
+
+            MoadianLog::record('send', 'خطای ارسال صورتحساب #'.$invoice->id.': '.$e->getMessage(), 'error', $invoice->id, $invoice->order_id);
+
+            return ['ok' => false, 'message' => $e->getMessage()];
+        }
+    }
+
+    /* ==================== استعلام ==================== */
+
+    /**
+     * استعلام وضعیت یک صورتحساب و به‌روزرسانی status.
+     *
+     * @return array{ok: bool, message: string, status?: string}
+     */
+    public function inquireInvoice(MoadianInvoice $invoice): array
+    {
+        try {
+            if ($invoice->status !== MoadianInvoice::STATUS_PENDING && $invoice->status !== MoadianInvoice::STATUS_SENDING) {
+                return ['ok' => false, 'message' => 'فقط صورتحساب در انتظارِ نتیجه قابل استعلام است.'];
+            }
+
+            $this->assertConfigured();
+
+            $range = MoadianClient::todayRange();
+            $sentAt = $invoice->sent_at;
+
+            if ($sentAt !== null && !$sentAt->isToday()) {
+                $tz = new \DateTimeZone('Asia/Tehran');
+                $range = [
+                    'start' => $sentAt->copy()->startOfDay()->format('Y-m-d').'T00:00:00.000000000+03:30',
+                    'end' => $sentAt->copy()->endOfDay()->format('Y-m-d').'T23:59:59.999999999+03:30',
+                ];
+            }
+
+            $response = $invoice->uid !== null
+                ? $this->client->inquiryByUid([$invoice->uid], $range['start'], $range['end'])
+                : $this->client->inquiryByReference([$invoice->reference_number], $range['start'], $range['end']);
+
+            [$status, $detail, $errorCode] = $this->parseInquiry($response);
+
+            if ($status === 'SUCCESS') {
+                $invoice->status = MoadianInvoice::STATUS_SUCCESS;
+                $invoice->accepted_at = now();
+                $invoice->error_code = null;
+                $invoice->error_message = null;
+                $invoice->save();
+
+                MoadianLog::record('inquiry', 'صورتحساب #'.$invoice->id.' در سامانه مودیان ثبت موفق شد.', 'success', $invoice->id, $invoice->order_id);
+
+                // قطعیت‌سازی ابطال — ابطالی (ins=3) ثبت موفق شد ⇒ اصلی «ابطال‌شده»
+                if ($invoice->ins === '3' && filled($invoice->irtaxid)) {
+                    $original = MoadianInvoice::query()
+                        ->where('taxid', $invoice->irtaxid)
+                        ->where('environment', $invoice->environment)
+                        ->first();
+
+                    if ($original !== null && $original->status !== MoadianInvoice::STATUS_CANCELLED) {
+                        $original->status = MoadianInvoice::STATUS_CANCELLED;
+                        $original->cancelled_at = now();
+                        $original->save();
+
+                        MoadianLog::record('cancel', 'ابطال صورتحساب #'.$original->id.' قطعی شد (صورتحساب ابطالی #'.$invoice->id.' در سامانه ثبت موفق شد).', 'success', $original->id, $original->order_id);
+                    }
+                }
+            } elseif ($status === 'FAILED') {
+                $invoice->status = MoadianInvoice::STATUS_FAILED;
+                $invoice->error_code = $errorCode;
+                $invoice->error_message = mb_substr($detail !== '' ? $detail : 'سامانه مودیان صورتحساب را رد کرد.', 0, 900);
+                $invoice->save();
+
+                MoadianLog::record('inquiry', 'سامانه مودیان صورتحساب #'.$invoice->id.' را رد کرد: '.$detail, 'error', $invoice->id, $invoice->order_id, ['error_code' => $errorCode]);
+            } elseif ($status === 'NOT_FOUND') {
+                // هنوز ثبت نشده — اگر مهلت تلاش استعلام گذاشته failed قطعی
+                if ($invoice->sent_at !== null && $invoice->sent_at->diffInMinutes(now()) > 60 * 24) {
+                    $invoice->status = MoadianInvoice::STATUS_FAILED;
+                    $invoice->error_message = 'پس از ۲۴ ساعت هیچ ثبت‌ای در سامانه یافت نشد (NOT_FOUND).';
+                    $invoice->save();
+
+                    MoadianLog::record('inquiry', 'صورتحساب #'.$invoice->id.' در سامانه یافت نشد — failed قطعی.', 'error', $invoice->id, $invoice->order_id);
+                }
+            } elseif ($status === 'TIMEOUT') {
+                // TIMEOUT معنای رسمی: حافظهٔ مالیاتی ثبت‌شده نیست
+                $invoice->status = MoadianInvoice::STATUS_FAILED;
+                $invoice->error_code = 'TIMEOUT';
+                $invoice->error_message = 'حافظهٔ مالیاتی در سامانه ثبت‌شده نیست (TIMEOUT) — ثبت‌نام کارپوشه را بررسی کنید.';
+                $invoice->save();
+
+                MoadianLog::record('inquiry', 'استعلام صورتحساب #'.$invoice->id.' وضعیت TIMEOUT داد — حافظهٔ مالیاتی ثبت‌نشده.', 'error', $invoice->id, $invoice->order_id);
+            }
+            // IN_PROGRESS یا نامعلوم — بدون تغییر؛ استعلام بعدی
+
+            return ['ok' => true, 'message' => 'وضعیت: '.($status ?? 'نامعلوم'), 'status' => $status];
+        } catch (MoadianRejectionException|MoadianTransportException $e) {
+            MoadianLog::record('inquiry', 'خطای استعلام صورتحساب #'.$invoice->id.': '.$e->getMessage(), 'warn', $invoice->id, $invoice->order_id);
+
+            return ['ok' => false, 'message' => $e->getMessage()];
+        } catch (\Throwable $e) {
+            MoadianLog::record('inquiry', 'خطای استعلام صورتحساب #'.$invoice->id.': '.$e->getMessage(), 'error', $invoice->id, $invoice->order_id);
+
+            return ['ok' => false, 'message' => $e->getMessage()];
+        }
+    }
+
+    /* ==================== ابطال ==================== */
+
+    /**
+     * صدور صورتحساب ابطالی (ins=3) برای صورتحساب ثبت‌شده — «حذف» در مودیان وجود ندارد.
+     *
+     * چرخهٔ ابطال: رکورد ابطالی ساخته می‌شود → ارسال → استعلام؛ فقط وقتی ابطالی
+     * در سامانه SUCCESS شد، صورتحساب اصلی «ابطال‌شده» علامت می‌خورد (قطعیت‌سازی).
+     *
+     * @return array{ok: bool, message: string}
+     */
+    public function cancelInvoice(MoadianInvoice $invoice): array
+    {
+        try {
+            if (! $invoice->canCancel()) {
+                return ['ok' => false, 'message' => 'فقط صورتحساب اصلیِ ثبت‌موفق قابل ابطال است.'];
+            }
+
+            // گارد ابطال تکراری — اگر ابطالیِ در جریان/موفق برای همین صورتحساب هست
+            $existingCancel = MoadianInvoice::query()
+                ->where('ins', '3')
+                ->where('irtaxid', $invoice->taxid)
+                ->where('environment', $invoice->environment)
+                ->whereNotIn('status', [MoadianInvoice::STATUS_FAILED])
+                ->first();
+
+            if ($existingCancel !== null) {
+                return ['ok' => false, 'message' => 'درخواست ابطال این صورتحساب قبلاً ثبت شده است (صورتحساب ابطالی #'.$existingCancel->id.' — وضعیت: '.$existingCancel->statusLabel().').'];
+            }
+
+            $this->assertConfigured();
+
+            $cancelInvoice = new MoadianInvoice([
+                'order_id' => $invoice->order_id,
+                'environment' => $invoice->environment,
+                'inty' => $invoice->inty,     // فقط برای نمایش — در payload ابطالی ارسال نمی‌شود
+                'ins' => '3',
+                'inp' => $invoice->inp,       // فقط برای نمایش
+                'irtaxid' => $invoice->taxid,
+                'tprdis' => 0,
+                'tdis' => 0,
+                'tadis' => 0,
+                'tvam' => 0,
+                'todam' => 0,
+                'tbill' => 0,
+                'status' => MoadianInvoice::STATUS_DRAFT,
+                'meta' => [
+                    'origin' => 'cancel-of-'.$invoice->id,
+                    'notes' => ['صورتحساب ابطالی برای صورتحساب #'.$invoice->id.' — ابطال فقط با ins=3 ممکن است (حذف ندارد).'],
+                    'payments' => [],
+                ],
+            ]);
+            $cancelInvoice->save();
+
+            $sent = $this->sendInvoice($cancelInvoice);
+
+            if ($sent['ok']) {
+                MoadianLog::record(
+                    'cancel',
+                    'صورتحساب ابطالی #'.$cancelInvoice->id.' برای صورتحساب #'.$invoice->id.' ارسال شد — پس از استعلام موفق، اصلی «ابطال‌شده» می‌شود.',
+                    'info',
+                    $invoice->id,
+                    $invoice->order_id
+                );
+            }
+
+            return $sent;
+        } catch (\Throwable $e) {
+            MoadianLog::record('cancel', 'خطای ابطال صورتحساب #'.$invoice->id.': '.$e->getMessage(), 'error', $invoice->id, $invoice->order_id);
+
+            return ['ok' => false, 'message' => $e->getMessage()];
+        }
+    }
+
+    /* ==================== درونی ==================== */
+
+    /**
+     * ساخت payload کامل از رکورد — با تولید یک‌بارهٔ taxid/inno و تاریخ‌ها.
+     *
+     * الگوی فیلدها بر اساس موضوع (جدول ۱ دستورالعمل + رفتار تأییدشدهٔ سندباکس):
+     *   • ins=1 (اصلی): هدر کامل — inty/inp/مبالغ/خریدار/setm
+     *   • ins=3 (ابطالی): هدر مینیمال — فقط taxid/indatim/inno/irtaxid/ins/tins؛
+     *     بدون inty/inp (هشدار ۱۴۰۰۴/۱۴۰۰۷ سامانه) و بدون مبالغ (از مرجع گرفته
+     *     می‌شود؛ مبالغ صفر خطای ۰۱۰۲۲۰۵ می‌دهد)
+     *
+     * @return array{header: array<string, mixed>, body: array<int, array<string, mixed>>, payments: array<int, array<string, mixed>>}
+     */
+    protected function buildPayload(MoadianInvoice $invoice): array
+    {
+        $meta = (array) $invoice->meta;
+
+        $issuedAt = $invoice->created_at ?? now();
+        $indatim = $issuedAt->getTimestamp() * 1000;
+
+        // taxid یک‌بار برای همیشه (0300101: تکراری رد می‌شود)
+        if ($invoice->taxid === null || $invoice->taxid === '') {
+            $invoice->taxid = \Modules\MoadianYar\Services\Crypto\TaxIdService::generate(
+                $issuedAt,
+                (int) $invoice->id,
+                (string) MoadianSetting::get('fiscal_memory_id')
+            );
+            $invoice->inno = \Modules\MoadianYar\Services\Crypto\TaxIdService::invoiceNumber((int) $invoice->id);
+            $invoice->save();
+        }
+
+        $isCancellation = $invoice->ins === '3';
+
+        if ($isCancellation) {
+            // ─── ابطالی — هدر مینیمال، بدنه/پرداخت خالی ───
+            $header = [
+                'taxid' => $invoice->taxid,
+                'indatim' => $indatim,
+                'inno' => $invoice->inno,
+                'irtaxid' => $invoice->irtaxid,
+                'ins' => 3,
+                'tins' => (string) MoadianSetting::get('seller_tins', ''),
+            ];
+
+            return ['header' => $header, 'body' => [], 'payments' => []];
+        }
+
+        // ─── صورتحساب اصلی (و اصلاحی/برگشت — فاز ۲) ───
+        $header = [
+            'taxid' => $invoice->taxid,
+            'indatim' => $indatim,
+            'indati2m' => $indatim, // فقط برای inty=۳ مجاز است — پایین حذف می‌شود
+            'inty' => (int) $invoice->inty,
+            'inno' => $invoice->inno,
+            'irtaxid' => $invoice->irtaxid,
+            'inp' => (int) $invoice->inp,
+            'ins' => (int) $invoice->ins,
+            'tins' => (string) MoadianSetting::get('seller_tins', ''),
+            'tprdis' => (int) $invoice->tprdis,
+            'tdis' => (int) $invoice->tdis,
+            'tadis' => (int) $invoice->tadis,
+            'tvam' => (int) $invoice->tvam,
+            'todam' => (int) $invoice->todam,
+            'tbill' => (int) $invoice->tbill,
+        ];
+
+        // indati2m «تاریخ قطعیت» فقط برای صورتحساب‌های موضوع مادهٔ ۹/۱۲ (inty=۳)
+        // اجباری است؛ برای بقیه ارسال‌ش ⇒ هشدار ۱۴۰۰۳ — حذف می‌شود
+        if ((int) $invoice->inty !== 3) {
+            unset($header['indati2m']);
+        }
+
+        if ((int) $invoice->inty === 1 && $invoice->setm !== null) {
+            $header['setm'] = (int) $invoice->setm;
+        }
+
+        $header['tob'] = $invoice->tob !== null ? (int) $invoice->tob : null;
+        $header['tinb'] = $invoice->tinb;
+        $header['bid'] = $invoice->bid;
+        $header['bpc'] = $invoice->bpc;
+
+        $body = $invoice->items->map(function (MoadianInvoiceItem $item) {
+            return [
+                'sstid' => $item->sstid,
+                'sstt' => $item->sstt,
+                'am' => (float) $item->am,
+                'mu' => $item->mu !== null ? (int) $item->mu : null,
+                'fee' => (float) $item->fee,
+                'prdis' => (int) $item->prdis,
+                'dis' => (int) $item->dis,
+                'adis' => (int) $item->adis,
+                'vra' => (float) $item->vra,
+                'vam' => (int) $item->vam,
+                'tsstam' => (int) $item->tsstam,
+            ];
+        })->values()->all();
+
+        $payments = $invoice->ins === '1' ? (array) ($meta['payments'] ?? []) : [];
+
+        return ['header' => $header, 'body' => $body, 'payments' => $payments];
+    }
+
+    /** گارد پیکربندی — پیام فارسی دقیق پیش از هر تماس شبکه */
+    protected function assertConfigured(): void
+    {
+        if (trim((string) MoadianSetting::get('fiscal_memory_id')) === '') {
+            throw new MoadianConfigurationException('شناسه یکتای حافظه مالیاتی تنظیم نشده — از تنظیمات پکیج وارد کنید.');
+        }
+
+        if (trim((string) MoadianSetting::get('seller_tins')) === '') {
+            throw new MoadianConfigurationException('کد اقتصادی فروشنده (tins) تنظیم نشده است.');
+        }
+
+        if ((string) MoadianSetting::get('private_key') === '') {
+            throw new MoadianConfigurationException('کلید خصوصی تنظیم نشده است.');
+        }
+
+        if ((string) MoadianSetting::get('certificate') === '') {
+            throw new MoadianConfigurationException('گواهی امضای دیجیتال تنظیم نشده است.');
+        }
+    }
+
+    /**
+     * استخراج uid/reference از پاسخ ارسال — پوشش ساختارهای مختلف سامانه.
+     *
+     * @return array{0: ?string, 1: ?string}
+     */
+    protected function extractUidAndReference(array $response, array $packet): array
+    {
+        $uid = null;
+        $reference = null;
+
+        $result = $response['result'] ?? $response;
+        $data = $result['data'] ?? null;
+
+        if (is_array($data)) {
+            $first = $data[0] ?? $data;
+
+            if (is_array($first)) {
+                $uid = $first['uid'] ?? ($first['requestTraceId'] ?? null);
+                $reference = $first['referenceNumber'] ?? ($first['reference'] ?? null);
+            } elseif (is_string($first) && $first !== '') {
+                $uid = $first;
+            }
+        }
+
+        if ($uid === null || $uid === '') {
+            $uid = $packet['header']['requestTraceId'];
+        }
+
+        return [is_string($uid) ? $uid : null, is_string($reference) && $reference !== '' ? $reference : null];
+    }
+
+    /**
+     * تفسیر پاسخ استعلام — SUCCESS | FAILED | IN_PROGRESS | NOT_FOUND | TIMEOUT | نامعلوم
+     *
+     * @return array{0: ?string, 1: string, 2: ?string}
+     */
+    protected function parseInquiry(array $response): array
+    {
+        $result = $response['result'] ?? $response;
+        $data = $result['data'] ?? null;
+
+        $items = [];
+        if (is_array($data)) {
+            $items = isset($data[0]) && is_array($data[0]) ? $data : [$data];
+        }
+
+        foreach ($items as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+
+            $status = strtoupper((string) ($item['status'] ?? ($item['invoiceStatus'] ?? '')));
+
+            if ($status !== '') {
+                $detail = (string) ($item['errorMessage'] ?? ($item['message'] ?? ''));
+
+                if (is_array($item['errors'] ?? null) && $item['errors'] !== []) {
+                    $firstError = $item['errors'][0];
+                    $detail .= ' '.(is_array($firstError)
+                        ? (string) ($firstError['message'] ?? json_encode($firstError, JSON_UNESCAPED_UNICODE))
+                        : (string) $firstError);
+                }
+
+                $errorCode = null;
+                if (preg_match('/0[0-9]{6}/u', $detail, $m)) {
+                    $errorCode = $m[0];
+                }
+
+                return [$status !== '' ? $status : null, trim($detail), $errorCode];
+            }
+        }
+
+        // TIMEOUT — پاسخ استعلام حاوی فیلد timeout (معنای رسمی: حافظه ثبت‌نشده)
+        if (isset($result['timeout']) || isset($response['timeout'])) {
+            return ['TIMEOUT', 'حافظهٔ مالیاتی در سامانه ثبت‌شده نیست.', 'TIMEOUT'];
+        }
+
+        return ['NOT_FOUND', '', null];
+    }
+
+    /** کد خطای سامانه از پیام استثنا */
+    protected function extractErrorCode(\Throwable $e): ?string
+    {
+        if (preg_match('/\b0[0-9]{6}\b/u', $e->getMessage(), $m)) {
+            return $m[0];
+        }
+
+        return null;
+    }
+
+    /** برش پاسخ برای ذخیره در meta — ضد انباشت دیتابیس */
+    protected function trimResponse(array $response): array
+    {
+        $json = json_encode($response, JSON_UNESCAPED_UNICODE);
+
+        return $json !== false && mb_strlen($json) > 4000
+            ? ['trimmed' => mb_substr($json, 0, 4000)]
+            : $response;
+    }
+}

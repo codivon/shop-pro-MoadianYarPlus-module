@@ -1,0 +1,28 @@
+{
+    "name": "modules/moadian-yar",
+    "description": "پکیج مودیان‌یار پلاس — صدور و ارسال صورتحساب الکترونیکی به سامانه مودیان",
+    "type": "laravel-module",
+    "version": "1.0.0",
+    "license": "MIT",
+    "require": {
+        "php": "^8.2",
+        "ext-openssl": "*",
+        "ext-json": "*",
+        "ext-mbstring": "*",
+        "guzzlehttp/guzzle": "^7.5",
+        "phpseclib/phpseclib": "^3.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\MoadianYar\\": "app/",
+            "Modules\\MoadianYar\\Database\\Factories\\": "database/factories/",
+            "Modules\\MoadianYar\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [],
+            "aliases": {}
+        }
+    }
+}
