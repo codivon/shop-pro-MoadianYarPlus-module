@@ -34,17 +34,22 @@ class ReportController extends Controller
             [$start, $end, $periodTitle] = $period;
             $environment = MoadianSetting::environment();
 
+            // ⚠️ همهٔ ستون‌های این کوئری پایه باید «کامل‌نام» (qualified) باشند:
+            // clone بعدیِ vatBreakdown با جدول items join می‌کند و جدول ردیف‌ها هم
+            // ستون created_at دارد (timestamps) — نام‌آمیخته (ambiguous) 500 می‌دهد
+            // (MySQL 1052 / sqlite "ambiguous column name").
             $base = MoadianInvoice::query()
-                ->where('environment', $environment)
-                ->whereBetween('created_at', [$start, $end]);
+                ->where('moadian_yar_plus_invoices.environment', $environment)
+                ->whereBetween('moadian_yar_plus_invoices.created_at', [$start, $end]);
 
             $statusCounts = (clone $base)
-                ->selectRaw('status, COUNT(*) as c')
-                ->groupBy('status')
+                ->selectRaw('moadian_yar_plus_invoices.status, COUNT(*) as c')
+                ->groupBy('moadian_yar_plus_invoices.status')
                 ->pluck('c', 'status');
 
             // مبالغ فقط از ثبت‌موفق‌ها
-            $successQuery = (clone $base)->where('status', MoadianInvoice::STATUS_SUCCESS);
+            $successQuery = (clone $base)
+                ->where('moadian_yar_plus_invoices.status', MoadianInvoice::STATUS_SUCCESS);
 
             $totals = (clone $successQuery)
                 ->selectRaw('COUNT(*) as invoices, COALESCE(SUM(tprdis),0) as tprdis, COALESCE(SUM(tdis),0) as tdis, COALESCE(SUM(tadis),0) as tadis, COALESCE(SUM(tvam),0) as tvam, COALESCE(SUM(todam),0) as todam, COALESCE(SUM(tbill),0) as tbill')
@@ -53,8 +58,8 @@ class ReportController extends Controller
             // مبالغ خالص برای اظهارنامه — برگشت‌ها (ins=4) از اصلی (ins=1) کسر می‌شوند
             // (مبلغ برگشت‌ها مثبت ثبت می‌شود ولی اثر مالی‌شان منفی است)
             $insTotals = (clone $successQuery)
-                ->selectRaw('ins, COUNT(*) as c, COALESCE(SUM(tprdis),0) as tprdis, COALESCE(SUM(tadis),0) as tadis, COALESCE(SUM(tvam),0) as tvam, COALESCE(SUM(tbill),0) as tbill')
-                ->groupBy('ins')
+                ->selectRaw('moadian_yar_plus_invoices.ins, COUNT(*) as c, COALESCE(SUM(tprdis),0) as tprdis, COALESCE(SUM(tadis),0) as tadis, COALESCE(SUM(tvam),0) as tvam, COALESCE(SUM(tbill),0) as tbill')
+                ->groupBy('moadian_yar_plus_invoices.ins')
                 ->get()
                 ->keyBy('ins');
 
