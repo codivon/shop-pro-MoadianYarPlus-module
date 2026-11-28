@@ -197,8 +197,10 @@ class InvoicesController extends Controller
         }
     }
 
-    /** اعتبارسنجی قواعد رسمی و آماده‌سازی payload */
-    public function validate(MoadianInvoice $invoice)
+    /** اعتبارسنجی قواعد رسمی و آماده‌سازی payload
+     * ⚠️ نام متد نباید validate باشد — با Illuminate\Foundation\ValidatesRequests موجود در کنترلر والد تداخل امضا می‌کند (FatalError).
+     */
+    public function validateInvoice(MoadianInvoice $invoice)
     {
         try {
             $result = app(InvoiceService::class)->validateInvoice($invoice);

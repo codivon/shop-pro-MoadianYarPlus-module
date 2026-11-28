@@ -82,7 +82,7 @@ Route::prefix('admin/' . admin_route_prefix() . '/moadian-yar-plus')
             ->name('invoices.buyer');
 
         // اعتبارسنجی / ارسال / استعلام / ابطال / صف / استعلام انبوه
-        Route::post('invoices/{invoice}/validate', [InvoicesController::class, 'validate'])
+        Route::post('invoices/{invoice}/validate', [InvoicesController::class, 'validateInvoice'])
             ->middleware(['can:moadian-yar-plus.invoices'])
             ->name('invoices.validate');
 
