@@ -8,9 +8,9 @@
 @section('title', 'گزارش مالیاتی شمسی')
 
 @push('styles')
-    <link rel="stylesheet" href="{{ module_asset('MoadianYarPlus', 'css/my-admin.css') }}?v=1.4.0">
+    <link rel="stylesheet" href="{{ module_asset('MoadianYarPlus', 'css/my-admin.css') }}?v=2.0.0">
     <link rel="stylesheet" href="{{ module_asset('MoadianYarPlus', 'css/vendor/persian-datepicker.min.css') }}?v=1.2.0">
-    <link rel="stylesheet" href="{{ module_asset('MoadianYarPlus', 'css/my-datepicker.css') }}?v=1.1.0">
+    <link rel="stylesheet" href="{{ module_asset('MoadianYarPlus', 'css/my-datepicker.css') }}?v=1.2.0">
 @endpush
 
 @section('content')
@@ -158,7 +158,7 @@
                                                     <span class="my-badge my-badge--ok">{{ JalaliDate::fa(rtrim(rtrim(number_format((float) $myVat->vra, 2, '.', ''), '0'), '.')) }}٪</span>
                                                 @endif
                                             </td>
-                                            <td>{{ JalaliDate::fa(number_format($myVat->lines)) }}</td>
+                                            <td>{{ JalaliDate::fa(number_format($myVat->line_count)) }}</td>
                                             <td>{{ number_format($myVat->tadis) }}</td>
                                             <td>{{ number_format($myVat->vam) }}</td>
                                             <td>{{ number_format($myVat->tsstam) }}</td>

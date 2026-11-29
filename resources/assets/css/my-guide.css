@@ -1,6 +1,9 @@
 /* ==========================================================================
-   پکیج مودیان‌یار پلاس — استایل صفحهٔ راهنما و آموزش (my-guide.css)
-   فقط با کلاس‌های اسکوپ‌شدهٔ my-guide-*) — وابسته به my-admin.css
+   پکیج مودیان‌یار پلاس — استایل صفحهٔ راهنما و آموزش (my-guide.css) — v2.0.0
+   --------------------------------------------------------------------------
+   فقط با کلاس‌های اسکوپ‌شدهٔ my-guide-* — وابسته به my-admin.css.
+   نسخهٔ ۲: همهٔ رنگ‌ها با متغیر my-admin.css — سازگار کامل با تم تیرهٔ
+   کلاس‌محور پنل (html.dark). نمودارهای SVG هم با کلاس تم‌پذیر شدند.
    ========================================================================== */
 
 /* ---------- پرش سریع ---------- */
@@ -17,7 +20,7 @@
     padding: 8px 14px;
     border: 1px solid var(--my-line);
     border-radius: 999px;
-    background: #fafafa;
+    background: var(--my-surface-2);
     color: var(--my-ink);
     font-size: 12.5px;
     font-weight: 700;
@@ -25,12 +28,12 @@
     transition: border-color .15s, background .15s, color .15s;
 }
 
-.my-scope .my-guide-nav a i { font-size: 11px; color: var(--my-green-700); }
+.my-scope .my-guide-nav a i { font-size: 11px; color: var(--my-soft-ink); }
 
 .my-scope .my-guide-nav a:hover {
-    border-color: var(--my-green-200);
-    background: var(--my-green-50);
-    color: var(--my-green-800);
+    border-color: var(--my-soft-line);
+    background: var(--my-soft);
+    color: var(--my-soft-ink-strong);
 }
 
 /* ---------- لینک‌های سایت‌های مرجع ---------- */
@@ -43,15 +46,16 @@
     padding: 14px 16px;
     border: 1px solid var(--my-line);
     border-radius: 14px;
-    background: #fff;
+    background: var(--my-surface);
     text-decoration: none;
-    transition: border-color .15s, background .15s, box-shadow .15s;
+    transition: border-color .15s, background .15s, box-shadow .15s, transform .15s;
 }
 
 .my-scope .my-guide-link:hover {
-    border-color: var(--my-green-200);
-    background: var(--my-green-50);
-    box-shadow: 0 6px 18px rgba(4, 120, 87, .08);
+    border-color: var(--my-soft-line);
+    background: var(--my-soft);
+    box-shadow: 0 6px 18px rgba(4, 120, 87, .10);
+    transform: translateY(-1px);
 }
 
 .my-scope .my-guide-link__icon {
@@ -59,17 +63,22 @@
     height: 42px;
     flex: none;
     border-radius: 12px;
-    background: var(--my-green-50);
-    border: 1px solid var(--my-green-200);
-    color: var(--my-green-700);
+    background: var(--my-soft);
+    border: 1px solid var(--my-soft-line);
+    color: var(--my-soft-ink);
     font-size: 16px;
     display: flex;
     align-items: center;
     justify-content: center;
+    transition: background .15s, border-color .15s, color .15s;
+}
+
+.my-scope .my-guide-link:hover .my-guide-link__icon {
+    background: var(--my-surface);
 }
 
 .my-scope .my-guide-link__body { flex: 1; min-width: 0; display: grid; gap: 3px; }
-.my-scope .my-guide-link__body b { color: var(--my-green-800); font-size: 13.5px; direction: ltr; text-align: right; }
+.my-scope .my-guide-link__body b { color: var(--my-soft-ink-strong); font-size: 13.5px; direction: ltr; text-align: right; }
 .my-scope .my-guide-link__body small { color: var(--my-muted); font-size: 12px; line-height: 1.9; }
 .my-scope .my-guide-link > i:last-child { color: var(--my-muted); font-size: 12px; flex: none; }
 
@@ -79,11 +88,11 @@
 .my-scope .my-guide-step > summary {
     font-size: 13.5px !important;
     padding: 13px 16px !important;
-    background: #fff !important;
+    background: var(--my-surface) !important;
 }
 
-.my-scope .my-guide-step[open] > summary { background: var(--my-green-50) !important; }
-.my-scope .my-guide-step > .my-details__body { background: #fff; padding: 14px 16px; }
+.my-scope .my-guide-step[open] > summary { background: var(--my-soft) !important; }
+.my-scope .my-guide-step > .my-details__body { background: var(--my-surface); padding: 14px 16px; }
 
 .my-scope .my-guide-step ol.my-steps { margin: 0 0 8px; }
 
@@ -96,10 +105,12 @@
     border: 1px solid var(--my-line);
     border-radius: 12px;
     box-shadow: 0 8px 22px rgba(15, 23, 42, .07);
-    background: #fff;
+    background: var(--my-surface);
     margin: 0 auto;
     display: block;
 }
+
+html.dark .my-scope .my-guide-shot img { box-shadow: 0 8px 22px rgba(0, 0, 0, .45); }
 
 .my-scope .my-guide-shot figcaption {
     display: flex;
@@ -111,11 +122,12 @@
     padding-top: 8px;
 }
 
-.my-scope .my-guide-shot figcaption i { color: var(--my-green-700); font-size: 11px; }
+.my-scope .my-guide-shot figcaption i { color: var(--my-soft-ink); font-size: 11px; }
 
 .my-scope .my-guide-shot__missing {
-    border: 1.5px dashed var(--my-green-200);
-    background: repeating-linear-gradient(45deg, #fafcfa, #fafcfa 12px, #f6faf8 12px, #f6faf8 24px);
+    border: 1.5px dashed var(--my-soft-line);
+    background-color: var(--my-surface-2);
+    background-image: repeating-linear-gradient(45deg, transparent, transparent 12px, var(--my-soft) 12px, var(--my-soft) 24px);
     border-radius: 12px;
     padding: 22px 18px;
     text-align: center;
@@ -126,18 +138,18 @@
 
 .my-scope .my-guide-shot__missing i {
     font-size: 22px;
-    color: var(--my-green-600);
+    color: var(--my-brand);
     opacity: .75;
 }
 
-.my-scope .my-guide-shot__missing b { font-size: 12.5px; color: var(--my-green-800); }
+.my-scope .my-guide-shot__missing b { font-size: 12.5px; color: var(--my-soft-ink-strong); }
 .my-scope .my-guide-shot__missing span { font-size: 12px; color: var(--my-ink); }
 .my-scope .my-guide-shot__missing small { font-size: 11px; color: var(--my-muted); line-height: 1.9; }
 .my-scope .my-guide-shot__missing .my-mono { font-size: 10.5px; }
 
-/* ---------- بلوک کد OpenSSL ---------- */
+/* ---------- بلوک کد OpenSSL (تیرهٔ ثابت — در هر دو تم خواناست) ---------- */
 .my-scope .my-guide-code {
-    border: 1px solid var(--my-line);
+    border: 1px solid rgba(255, 255, 255, .08);
     border-radius: 12px;
     background: #0b1220;
     padding: 14px 16px;
@@ -146,6 +158,8 @@
     direction: ltr;
     text-align: left;
 }
+
+html.dark .my-scope .my-guide-code { border-color: var(--my-line); }
 
 .my-scope .my-guide-code b {
     color: #94a3b8;
@@ -164,10 +178,12 @@
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     overflow-x: auto;
     white-space: pre;
+    scrollbar-width: thin;
 }
 
-/* ---------- نمودارها ---------- */
-.my-scope .my-guide-flow { margin-top: 14px; }
+/* ---------- نمودارها (SVG تم‌پذیر) ----------
+   fill/stroke عناصر با کلاس کنترل می‌شود — در تیره خودکار متناسب می‌شود. */
+.my-scope .my-guide-flow { margin-top: 14px; --my-arrow: #0f766e; }
 .my-scope .my-guide-flow svg { width: 100%; height: auto; display: block; }
 
 .my-scope .my-guide-flow__cap {
@@ -177,18 +193,74 @@
     color: var(--my-muted);
 }
 
+.my-scope .my-guide-flow .my-flow-line { stroke: var(--my-arrow); stroke-width: 2; }
+.my-scope .my-guide-flow .my-flow-arrow path { fill: var(--my-arrow); }
+
+html.dark .my-scope .my-guide-flow { --my-arrow: #2dd4bf; }
+
+.my-scope .my-guide-flow .my-flow-text { font-weight: 700; }
+.my-scope .my-guide-flow .my-flow-sub { font-size: 11.5px; }
+.my-scope .my-guide-flow .my-flow-note { font-size: 11.5px; fill: var(--my-muted); }
+
+/* متن‌ها — سبک بر پایهٔ متغیر حالت‌ها */
+.my-scope .my-guide-flow .my-flow-ink { fill: var(--my-soft-ink-strong); }
+.my-scope .my-guide-flow .my-flow-ink--sub { fill: var(--my-info); }
+.my-scope .my-guide-flow .my-flow-ink--warn { fill: var(--my-warn); }
+.my-scope .my-guide-flow .my-flow-ink--violet { fill: var(--my-violet-ink); }
+.my-scope .my-guide-flow .my-flow-ink--violet2 { fill: var(--my-violet-ink-2); }
+.my-scope .my-guide-flow .my-flow-ink--danger { fill: var(--my-danger); }
+.my-scope .my-guide-flow .my-flow-ink--muted { fill: var(--my-muted); }
+
+/* جعبه‌ها */
+.my-scope .my-guide-flow .my-flow-box { fill: var(--my-soft); stroke: var(--my-soft-line); }
+.my-scope .my-guide-flow .my-flow-box--amber { fill: var(--my-warn-bg); stroke: var(--my-warn-line); }
+.my-scope .my-guide-flow .my-flow-box--violet { fill: var(--my-violet-bg); stroke: var(--my-violet-line); }
+.my-scope .my-guide-flow .my-flow-box--muted { fill: var(--my-surface-3); stroke: var(--my-line); }
+.my-scope .my-guide-flow .my-flow-box--danger { fill: var(--my-danger-bg); stroke: var(--my-danger-line); }
+
 /* ---------- پرسش‌های متداول ---------- */
 .my-scope .my-guide-faq { display: grid; gap: 10px; }
 
-.my-scope .my-guide-faq details.my-details { background: #fff; }
+.my-scope .my-guide-faq details.my-details { background: var(--my-surface); }
 
 .my-scope .my-guide-faq details.my-details > summary {
-    background: #fff;
+    background: var(--my-surface);
     font-size: 13px;
     line-height: 1.9;
 }
 
-.my-scope .my-guide-faq details.my-details[open] > summary { background: var(--my-green-50); }
+.my-scope .my-guide-faq details.my-details[open] > summary { background: var(--my-soft); }
+
+/* ---------- بلاک دستیار هوشمند ---------- */
+.my-scope .my-guide-ai {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    border: 1px solid var(--my-violet-line);
+    background: var(--my-violet-bg);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-top: 14px;
+}
+
+.my-scope .my-guide-ai__icon {
+    width: 40px;
+    height: 40px;
+    flex: none;
+    border-radius: 12px;
+    background: var(--my-violet-ink);
+    color: #fff;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+html.dark .my-scope .my-guide-ai__icon { color: #1a1033; }
+
+.my-scope .my-guide-ai__body { flex: 1; min-width: 0; }
+.my-scope .my-guide-ai__body b { color: var(--my-violet-ink); font-size: 13.5px; }
+.my-scope .my-guide-ai__body p { margin: 4px 0 0; font-size: 12.5px; color: var(--my-muted); line-height: 2; }
 
 /* ---------- موبایل ---------- */
 @media (max-width: 640px) {

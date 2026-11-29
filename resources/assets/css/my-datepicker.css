@@ -1,14 +1,19 @@
 /**
- * مودیان‌یار پلاس — اسکین مدرن تاریخ‌گیر شمسی (persian-datepicker v1.2.0)
+ * مودیان‌یار پلاس — اسکین مدرن تاریخ‌گیر شمسی (persian-datepicker v1.2.0) — v1.2.0
  * =============================================================================
  *  بازنویسی ظاهر پیش‌فرض با زبان طراحی پکیج (my-admin.css):
  *  سبز زمردی برند، گوشه‌های نرم، سایهٔ چندلایه، هاور نرم، ارقام خوانا.
  *
- *  ⚠️ نکتهٔ مهم: پنجرهٔ تاریخ‌گیر به body الصاق می‌شود (نه داخل .my-scope) —
+ *  ⚠️ نکتهٔ مهم ۱: پنجرهٔ تاریخ‌گیر به body الصاق می‌شود (نه داخل .my-scope) —
  *  پس قواعد پنجره «بدون پیشوند اسکوپ» نوشته شده‌اند؛ فقط استایل ورودی‌های
  *  خود پکیج داخل .my-scope است. نام کلاس‌ها از dist واقعی v1.2.0 استخراج شده
  *  (datepicker-navigator، pwt-btn-*، month-item، year-item، .selected، .today،
  *  .other-month، header-row-cell) — کلاس‌های نسخه‌های قدیمی/فرضی حذف شدند.
+ *
+ *  ⚠️ نکتهٔ مهم ۲: تم تیرهٔ پنل «کلاس‌محور» است — <html class="dark">
+ *  (کوکی admin-theme=dark)؛ پس «حتماً» با سلکتور html.dark پشتیبانی می‌شود،
+ *  نه با prefers-color-scheme (که به تنظیم سیستم‌عامل وابسته است و با کلید
+ *  تم پنل کاری ندارد).
  * =============================================================================
  */
 
@@ -16,7 +21,7 @@
 .datepicker-plot-area {
     direction: rtl;
     border-radius: 14px;
-    border: 1px solid #e5e7eb;
+    border: 1px solid #e5e8ec;
     background: #ffffff;
     box-shadow: 0 18px 45px -12px rgba(15, 23, 42, .25), 0 4px 14px rgba(15, 23, 42, .08);
     font-family: inherit;
@@ -63,14 +68,14 @@
 .datepicker-plot-area .header-row-cell {
     font-size: 11.5px;
     font-weight: 700;
-    color: #6b7280;
+    color: #5b6472;
 }
 
 /* ---------- روزها ---------- */
 .datepicker-plot-area .datepicker-day-view {
     font-size: 13px;
     font-weight: 600;
-    color: #1f2937;
+    color: #1a2333;
     border-radius: 9px;
     transition: background .12s ease, color .12s ease, box-shadow .12s ease;
 }
@@ -105,7 +110,7 @@
 .datepicker-plot-area .datepicker-month-view,
 .datepicker-plot-area .datepicker-year-view {
     font-weight: 700;
-    color: #1f2937;
+    color: #1a2333;
     border-radius: 9px;
     transition: background .12s ease, color .12s ease;
 }
@@ -131,8 +136,8 @@
 
 /* ---------- نوار ابزار پایین (امروز / تأیید) ---------- */
 .datepicker-plot-area .toolbox {
-    border-top: 1px solid #e5e7eb;
-    background: #f8fafc;
+    border-top: 1px solid #e5e8ec;
+    background: #f6f7f8;
 }
 
 .datepicker-plot-area .pwt-btn-today,
@@ -154,12 +159,12 @@
 /* ---------- ورودی‌های تاریخ پکیج (داخل .my-scope) ---------- */
 .my-scope .my-input[data-pdp] {
     cursor: pointer;
-    background: #ffffff;
+    background: var(--my-surface, #ffffff);
 }
 
 .my-scope .my-input[data-pdp]:focus {
     border-color: #059669;
-    box-shadow: 0 0 0 3px rgba(5, 150, 105, .15);
+    box-shadow: 0 0 0 3px rgba(5, 150, 105, .18);
 }
 
 /* ---------- ردیف بازهٔ تاریخ ---------- */
@@ -170,50 +175,63 @@
 }
 
 .my-scope .my-date-range .my-date-sep {
-    color: #6b7280;
+    color: var(--my-muted, #5b6472);
     font-size: 12px;
     font-weight: 700;
 }
 
-/* ---------- پشتیبانی تم تاریک پنل ---------- */
-@media (prefers-color-scheme: dark) {
-    .datepicker-plot-area {
-        background: #111827;
-        border-color: #374151;
-        box-shadow: 0 18px 45px -12px rgba(0, 0, 0, .6);
-    }
+/* ═════════════════════ تم تیرهٔ پنل — کلاس‌محور (html.dark) ═════════════════════
+   سطوح هم‌خوان با توکن‌های night پنل: bg #111827 · فرزند #161f2e · خط #223047 */
+html.dark .datepicker-plot-area {
+    background: #111827;
+    border-color: #223047;
+    box-shadow: 0 18px 45px -12px rgba(0, 0, 0, .65), 0 4px 14px rgba(0, 0, 0, .35);
+}
 
-    .datepicker-plot-area .datepicker-day-view {
-        color: #e5e7eb;
-    }
+html.dark .datepicker-plot-area .header-row-cell {
+    color: #9aa7ba;
+}
 
-    .datepicker-plot-area .datepicker-day-view:hover {
-        background: rgba(5, 150, 105, .18);
-        color: #a7f3d0;
-    }
+html.dark .datepicker-plot-area .datepicker-day-view,
+html.dark .datepicker-plot-area .datepicker-month-view,
+html.dark .datepicker-plot-area .datepicker-year-view {
+    color: #e5eaf2;
+}
 
-    .datepicker-plot-area .header-row-cell {
-        color: #9ca3af;
-    }
+html.dark .datepicker-plot-area .datepicker-day-view:hover,
+html.dark .datepicker-plot-area .datepicker-month-view:hover,
+html.dark .datepicker-plot-area .datepicker-year-view:hover {
+    background: rgba(16, 185, 129, .16);
+    color: #6ee7b7;
+}
 
-    .datepicker-plot-area .datepicker-month-view,
-    .datepicker-plot-area .datepicker-year-view {
-        color: #e5e7eb;
-    }
+html.dark .datepicker-plot-area .datepicker-day-view.today,
+html.dark .datepicker-plot-area .today {
+    color: #34d399;
+    box-shadow: inset 0 0 0 1.5px #10b981;
+}
 
-    .datepicker-plot-area .datepicker-month-view:hover,
-    .datepicker-plot-area .datepicker-year-view:hover {
-        background: rgba(5, 150, 105, .18);
-        color: #a7f3d0;
-    }
+html.dark .datepicker-plot-area .other-month {
+    opacity: .35;
+}
 
-    .datepicker-plot-area .datepicker-day-view.today,
-    .datepicker-plot-area .today {
-        color: #34d399;
-    }
+html.dark .datepicker-plot-area .toolbox {
+    border-top-color: #223047;
+    background: #161f2e;
+}
 
-    .datepicker-plot-area .toolbox {
-        border-top-color: #374151;
-        background: #1f2937;
-    }
+html.dark .datepicker-plot-area .pwt-btn-today,
+html.dark .datepicker-plot-area .pwt-btn-submit,
+html.dark .datepicker-plot-area .pwt-btn-calendar {
+    color: #34d399 !important;
+}
+
+html.dark .datepicker-plot-area .pwt-btn-today:hover,
+html.dark .datepicker-plot-area .pwt-btn-submit:hover,
+html.dark .datepicker-plot-area .pwt-btn-calendar:hover {
+    background: rgba(16, 185, 129, .16);
+}
+
+html.dark .datepicker-plot-area .datepicker-navigator {
+    background: linear-gradient(135deg, #047857, #022c22);
 }

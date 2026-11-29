@@ -7,8 +7,8 @@
 @section('title', 'راهنما و آموزش مودیان‌یار پلاس')
 
 @push('styles')
-    <link rel="stylesheet" href="{{ module_asset('MoadianYarPlus', 'css/my-admin.css') }}?v=1.6.0">
-    <link rel="stylesheet" href="{{ module_asset('MoadianYarPlus', 'css/my-guide.css') }}?v=1.6.0">
+    <link rel="stylesheet" href="{{ module_asset('MoadianYarPlus', 'css/my-admin.css') }}?v=2.0.0">
+    <link rel="stylesheet" href="{{ module_asset('MoadianYarPlus', 'css/my-guide.css') }}?v=2.0.0">
 @endpush
 
 @section('content')
@@ -38,6 +38,7 @@
                     <a href="#g-cycle"><i class="fas fa-rotate"></i> چرخهٔ صورتحساب</a>
                     <a href="#g-rules"><i class="fas fa-shield-halved"></i> قواعد طلایی</a>
                     <a href="#g-tools"><i class="fas fa-toolbox"></i> امکانات پکیج</a>
+                    <a href="#g-ai"><i class="fas fa-wand-magic-sparkles"></i> دستیار هوشمند</a>
                     <a href="#g-errors"><i class="fas fa-triangle-exclamation"></i> خطاهای رایج</a>
                     <a href="#g-faq"><i class="fas fa-comments"></i> پرسش‌های متداول</a>
                 </div>
@@ -61,21 +62,21 @@
                 <div class="my-guide-flow">
                     <svg viewBox="0 0 760 150" role="img" aria-label="جریان کلی: فروشگاه به پکیج به سامانه مودیان">
                         <defs>
-                            <marker id="myArrow" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
-                                <path d="M0,0 L9,4.5 L0,9 z" fill="#0f766e"></path>
+                            <marker id="myArrow" class="my-flow-arrow" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+                                <path d="M0,0 L9,4.5 L0,9 z"></path>
                             </marker>
                         </defs>
-                        <rect x="20" y="35" width="200" height="80" rx="14" fill="#ecfdf5" stroke="#6ee7b7"></rect>
-                        <text x="120" y="68" text-anchor="middle" font-size="15" font-weight="700" fill="#065f46">فروشگاه شما</text>
-                        <text x="120" y="92" text-anchor="middle" font-size="11.5" fill="#0f766e">ثبت سفارش و پرداخت</text>
-                        <line x1="228" y1="75" x2="272" y2="75" stroke="#0f766e" stroke-width="2.5" marker-end="url(#myArrow)"></line>
-                        <rect x="280" y="35" width="200" height="80" rx="14" fill="#fffbeb" stroke="#fcd34d"></rect>
-                        <text x="380" y="68" text-anchor="middle" font-size="15" font-weight="700" fill="#92400e">پکیج مودیان‌یار پلاس</text>
-                        <text x="380" y="92" text-anchor="middle" font-size="11.5" fill="#b45309">ساخت، امضا، رمزنگاری و ارسال</text>
-                        <line x1="488" y1="75" x2="532" y2="75" stroke="#0f766e" stroke-width="2.5" marker-end="url(#myArrow)"></line>
-                        <rect x="540" y="35" width="200" height="80" rx="14" fill="#f5f3ff" stroke="#ddd6fe"></rect>
-                        <text x="640" y="68" text-anchor="middle" font-size="15" font-weight="700" fill="#5b21b6">سامانهٔ مودیان</text>
-                        <text x="640" y="92" text-anchor="middle" font-size="11.5" fill="#7c3aed">سازمان امور مالیاتی</text>
+                        <rect x="20" y="35" width="200" height="80" rx="14" class="my-flow-box"></rect>
+                        <text x="120" y="68" text-anchor="middle" font-size="15" font-weight="700" class="my-flow-text my-flow-ink">فروشگاه شما</text>
+                        <text x="120" y="92" text-anchor="middle" font-size="11.5" class="my-flow-sub my-flow-ink--sub">ثبت سفارش و پرداخت</text>
+                        <line x1="228" y1="75" x2="272" y2="75" class="my-flow-line" stroke-width="2.5" marker-end="url(#myArrow)"></line>
+                        <rect x="280" y="35" width="200" height="80" rx="14" class="my-flow-box--amber"></rect>
+                        <text x="380" y="68" text-anchor="middle" font-size="15" font-weight="700" class="my-flow-text my-flow-ink--warn">پکیج مودیان‌یار پلاس</text>
+                        <text x="380" y="92" text-anchor="middle" font-size="11.5" class="my-flow-sub my-flow-ink--warn">ساخت، امضا، رمزنگاری و ارسال</text>
+                        <line x1="488" y1="75" x2="532" y2="75" class="my-flow-line" stroke-width="2.5" marker-end="url(#myArrow)"></line>
+                        <rect x="540" y="35" width="200" height="80" rx="14" class="my-flow-box--violet"></rect>
+                        <text x="640" y="68" text-anchor="middle" font-size="15" font-weight="700" class="my-flow-text my-flow-ink--violet">سامانهٔ مودیان</text>
+                        <text x="640" y="92" text-anchor="middle" font-size="11.5" class="my-flow-sub my-flow-ink--violet2">سازمان امور مالیاتی</text>
                     </svg>
                     <p class="my-guide-flow__cap">جریان کلی: سفارشِ پرداخت‌شده در فروشگاه → صورتحساب الکترونیکی امضاشده → ثبت در سامانهٔ مودیان</p>
                 </div>
@@ -335,45 +336,45 @@
                 <div class="my-guide-flow">
                     <svg viewBox="0 0 780 170" role="img" aria-label="چرخهٔ وضعیت صورتحساب">
                         <defs>
-                            <marker id="myArrow2" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
-                                <path d="M0,0 L9,4.5 L0,9 z" fill="#0f766e"></path>
+                            <marker id="myArrow2" class="my-flow-arrow" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+                                <path d="M0,0 L9,4.5 L0,9 z"></path>
                             </marker>
                         </defs>
-                        <rect x="12" y="30" width="120" height="44" rx="10" fill="#f3f4f6" stroke="#d1d5db"></rect>
-                        <text x="72" y="57" text-anchor="middle" font-size="13" font-weight="700" fill="#374151">پیش‌نویس</text>
-                        <line x1="134" y1="52" x2="160" y2="52" stroke="#0f766e" stroke-width="2" marker-end="url(#myArrow2)"></line>
-                        <rect x="162" y="30" width="130" height="44" rx="10" fill="#f5f3ff" stroke="#ddd6fe"></rect>
-                        <text x="227" y="57" text-anchor="middle" font-size="13" font-weight="700" fill="#5b21b6">اعتبارسنجی‌شده</text>
-                        <line x1="294" y1="52" x2="320" y2="52" stroke="#0f766e" stroke-width="2" marker-end="url(#myArrow2)"></line>
-                        <rect x="322" y="30" width="120" height="44" rx="10" fill="#fffbeb" stroke="#fcd34d"></rect>
-                        <text x="382" y="57" text-anchor="middle" font-size="13" font-weight="700" fill="#92400e">ارسال به سامانه</text>
-                        <line x1="444" y1="52" x2="470" y2="52" stroke="#0f766e" stroke-width="2" marker-end="url(#myArrow2)"></line>
-                        <rect x="472" y="30" width="120" height="44" rx="10" fill="#fffbeb" stroke="#fcd34d"></rect>
-                        <text x="532" y="57" text-anchor="middle" font-size="13" font-weight="700" fill="#92400e">در انتظار نتیجه</text>
-                        <line x1="594" y1="52" x2="620" y2="52" stroke="#0f766e" stroke-width="2" marker-end="url(#myArrow2)"></line>
-                        <rect x="622" y="12" width="145" height="40" rx="10" fill="#ecfdf5" stroke="#6ee7b7"></rect>
-                        <text x="694" y="37" text-anchor="middle" font-size="13" font-weight="800" fill="#065f46">ثبت موفق ✓</text>
-                        <rect x="622" y="62" width="145" height="40" rx="10" fill="#fef2f2" stroke="#fecaca"></rect>
-                        <text x="694" y="87" text-anchor="middle" font-size="13" font-weight="700" fill="#991b1b">رد شده (قابل تلاش مجدد)</text>
-                        <text x="390" y="140" text-anchor="middle" font-size="11.5" fill="#6b7280">اگر رد شد: پیام خطا با کد رسمی و راه‌حل فارسی در جزئیات صورتحساب — بعد از اصلاح، دوباره ارسال کنید</text>
+                        <rect x="12" y="30" width="120" height="44" rx="10" class="my-flow-box--muted"></rect>
+                        <text x="72" y="57" text-anchor="middle" font-size="13" font-weight="700" class="my-flow-text my-flow-ink--muted">پیش‌نویس</text>
+                        <line x1="134" y1="52" x2="160" y2="52" class="my-flow-line" stroke-width="2" marker-end="url(#myArrow2)"></line>
+                        <rect x="162" y="30" width="130" height="44" rx="10" class="my-flow-box--violet"></rect>
+                        <text x="227" y="57" text-anchor="middle" font-size="13" font-weight="700" class="my-flow-text my-flow-ink--violet">اعتبارسنجی‌شده</text>
+                        <line x1="294" y1="52" x2="320" y2="52" class="my-flow-line" stroke-width="2" marker-end="url(#myArrow2)"></line>
+                        <rect x="322" y="30" width="120" height="44" rx="10" class="my-flow-box--amber"></rect>
+                        <text x="382" y="57" text-anchor="middle" font-size="13" font-weight="700" class="my-flow-text my-flow-ink--warn">ارسال به سامانه</text>
+                        <line x1="444" y1="52" x2="470" y2="52" class="my-flow-line" stroke-width="2" marker-end="url(#myArrow2)"></line>
+                        <rect x="472" y="30" width="120" height="44" rx="10" class="my-flow-box--amber"></rect>
+                        <text x="532" y="57" text-anchor="middle" font-size="13" font-weight="700" class="my-flow-text my-flow-ink--warn">در انتظار نتیجه</text>
+                        <line x1="594" y1="52" x2="620" y2="52" class="my-flow-line" stroke-width="2" marker-end="url(#myArrow2)"></line>
+                        <rect x="622" y="12" width="145" height="40" rx="10" class="my-flow-box"></rect>
+                        <text x="694" y="37" text-anchor="middle" font-size="13" font-weight="800" class="my-flow-text my-flow-ink">ثبت موفق ✓</text>
+                        <rect x="622" y="62" width="145" height="40" rx="10" class="my-flow-box--danger"></rect>
+                        <text x="694" y="87" text-anchor="middle" font-size="13" font-weight="700" class="my-flow-text my-flow-ink--danger">رد شده (قابل تلاش مجدد)</text>
+                        <text x="390" y="140" text-anchor="middle" font-size="11.5" class="my-flow-note">اگر رد شد: پیام خطا با کد رسمی و راه‌حل فارسی در جزئیات صورتحساب — بعد از اصلاح، دوباره ارسال کنید</text>
                     </svg>
                 </div>
 
                 <div class="my-guide-flow" style="margin-top: 8px;">
                     <svg viewBox="0 0 780 130" role="img" aria-label="ساختار شناسه منحصربه‌فرد مالیاتی">
-                        <rect x="12" y="30" width="180" height="52" rx="10" fill="#ecfdf5" stroke="#6ee7b7"></rect>
-                        <text x="102" y="52" text-anchor="middle" font-size="12.5" font-weight="800" fill="#065f46">clientId</text>
-                        <text x="102" y="72" text-anchor="middle" font-size="11" fill="#0f766e">شناسهٔ حافظهٔ مالیاتی (۶)</text>
-                        <rect x="196" y="30" width="150" height="52" rx="10" fill="#fffbeb" stroke="#fcd34d"></rect>
-                        <text x="271" y="52" text-anchor="middle" font-size="12.5" font-weight="800" fill="#92400e">تاریخ صدور</text>
-                        <text x="271" y="72" text-anchor="middle" font-size="11" fill="#b45309">hex روزِ epoch (۵)</text>
-                        <rect x="350" y="30" width="180" height="52" rx="10" fill="#f5f3ff" stroke="#ddd6fe"></rect>
-                        <text x="440" y="52" text-anchor="middle" font-size="12.5" font-weight="800" fill="#5b21b6">شمارهٔ داخلی</text>
-                        <text x="440" y="72" text-anchor="middle" font-size="11" fill="#7c3aed">hex سریال صورتحساب (۱۰)</text>
-                        <rect x="534" y="30" width="140" height="52" rx="10" fill="#fef2f2" stroke="#fecaca"></rect>
-                        <text x="604" y="52" text-anchor="middle" font-size="12.5" font-weight="800" fill="#991b1b">رقم کنترل</text>
-                        <text x="604" y="72" text-anchor="middle" font-size="11" fill="#b91c1c">الگوریتم Verhoeff (۱)</text>
-                        <text x="390" y="115" text-anchor="middle" font-size="11.5" fill="#6b7280">taxid = clientId + تاریخ + سریال + رقم کنترل — پس از تولید اولین‌بار هرگز بازتولید نمی‌شود</text>
+                        <rect x="12" y="30" width="180" height="52" rx="10" class="my-flow-box"></rect>
+                        <text x="102" y="52" text-anchor="middle" font-size="12.5" font-weight="800" class="my-flow-text my-flow-ink">clientId</text>
+                        <text x="102" y="72" text-anchor="middle" font-size="11" class="my-flow-sub my-flow-ink--sub">شناسهٔ حافظهٔ مالیاتی (۶)</text>
+                        <rect x="196" y="30" width="150" height="52" rx="10" class="my-flow-box--amber"></rect>
+                        <text x="271" y="52" text-anchor="middle" font-size="12.5" font-weight="800" class="my-flow-text my-flow-ink--warn">تاریخ صدور</text>
+                        <text x="271" y="72" text-anchor="middle" font-size="11" class="my-flow-sub my-flow-ink--warn">hex روزِ epoch (۵)</text>
+                        <rect x="350" y="30" width="180" height="52" rx="10" class="my-flow-box--violet"></rect>
+                        <text x="440" y="52" text-anchor="middle" font-size="12.5" font-weight="800" class="my-flow-text my-flow-ink--violet">شمارهٔ داخلی</text>
+                        <text x="440" y="72" text-anchor="middle" font-size="11" class="my-flow-sub my-flow-ink--violet2">hex سریال صورتحساب (۱۰)</text>
+                        <rect x="534" y="30" width="140" height="52" rx="10" class="my-flow-box--danger"></rect>
+                        <text x="604" y="52" text-anchor="middle" font-size="12.5" font-weight="800" class="my-flow-text my-flow-ink--danger">رقم کنترل</text>
+                        <text x="604" y="72" text-anchor="middle" font-size="11" class="my-flow-sub my-flow-ink--danger">الگوریتم Verhoeff (۱)</text>
+                        <text x="390" y="115" text-anchor="middle" font-size="11.5" class="my-flow-note">taxid = clientId + تاریخ + سریال + رقم کنترل — پس از تولید اولین‌بار هرگز بازتولید نمی‌شود</text>
                     </svg>
                 </div>
             </div>
@@ -419,6 +420,42 @@
                     <li><i class="fas fa-circle"></i> <b>پل حسابداری</b> — فقط در محیط عملیاتی و فقط برای صورتحساب‌های ثبت‌موفق، سند فروش در پکیج حسابداری اطمینان‌پذیر می‌شود (بدون سند تکراری و بدون توقف جریان صورتحساب).</li>
                     <li><i class="fas fa-circle"></i> <b>هشدار انقضای گواهی</b> — داشبورد قبل از انقضای گواهی هشدار می‌دهد تا ارسال قطع نشود.</li>
                 </ul>
+            </div>
+
+            {{-- ═══════════ دستیار هوشمند ═══════════ --}}
+            <div class="my-card" id="g-ai">
+                <div class="my-card__head">
+                    <span class="my-card__chip my-card__chip--amber"><i class="fas fa-wand-magic-sparkles"></i></span>
+                    <div>
+                        <h5 class="my-card__title">دستیار هوشمند — قابلیت اختیاری</h5>
+                        <p class="my-card__desc">فقط در صورت نصب و فعال‌بودن پکیج هوش مصنوعی فروشگاه</p>
+                    </div>
+                    <div class="my-page-side">
+                        @if (!empty($aiAvailable))
+                            <span class="my-badge my-badge--ok"><i class="fas fa-circle-check"></i> فعال است</span>
+                        @else
+                            <span class="my-badge my-badge--muted"><i class="fas fa-circle-pause"></i> نصب نشده</span>
+                        @endif
+                    </div>
+                </div>
+
+                @if (!empty($aiAvailable))
+                    <div class="my-guide-ai">
+                        <span class="my-guide-ai__icon"><i class="fas fa-wand-magic-sparkles"></i></span>
+                        <div class="my-guide-ai__body">
+                            <b>دستیار هوشمند آمادهٔ کمک است</b>
+                            <p>
+                                پیشنهاد خودکار شناسهٔ کالا (تکی و گروهی) در ماپینگ محصولات · توضیح فارسی و راهکار عملی برای کد خطاهای سامانه در جزئیات صورتحساب · تحلیل وضعیت در داشبورد.
+                                همهٔ پیشنهادها فقط «پیشنهاد» هستند — انتخاب نهایی و ارسال همیشه با شماست و هیچ داده‌ای بدون تأیید شما جایی فرستاده نمی‌شود.
+                            </p>
+                        </div>
+                    </div>
+                @else
+                    <div class="my-note" style="align-items: flex-start;">
+                        <i class="fas fa-circle-info" style="margin-top: 4px;"></i>
+                        <span>پکیج هوش مصنوعی فروشگاه روی این نصب فعال نیست — بقیهٔ امکانات پکیج کاملاً بدون آن کار می‌کنند. اگر فعال شود، این بخش پیشنهاد شناسهٔ کالا، ترجمهٔ خطاها و تحلیل داشبورد را اضافه می‌کند.</span>
+                    </div>
+                @endif
             </div>
 
             {{-- ═══════════ خطاهای رایج ═══════════ --}}

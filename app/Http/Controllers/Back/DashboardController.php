@@ -34,13 +34,14 @@ class DashboardController extends Controller
         ];
 
         // روند ۱۴ روز اخیر ساخت صورتحساب
+        // (alias «stat_day» — نام امن بدون واژهٔ رزرو؛ سیاست پکیج: alias فقط با آندرلاین)
         $trend = MoadianInvoice::query()
             ->where('created_at', '>=', now()->subDays(13)->startOfDay())
-            ->selectRaw('DATE(created_at) as day, COUNT(*) as total')
-            ->groupBy('day')
-            ->orderBy('day')
+            ->selectRaw('DATE(created_at) as stat_day, COUNT(*) as total')
+            ->groupBy('stat_day')
+            ->orderBy('stat_day')
             ->get()
-            ->mapWithKeys(fn ($row) => [$row->day => (int) $row->total]);
+            ->mapWithKeys(fn ($row) => [$row->stat_day => (int) $row->total]);
 
         $chart = collect(range(13, 0))->map(fn ($i) => now()->subDays($i)->format('Y-m-d'))
             ->map(fn ($day) => ['day' => $day, 'total' => $trend[$day] ?? 0]);

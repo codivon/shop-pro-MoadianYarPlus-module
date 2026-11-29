@@ -72,9 +72,12 @@ class ReportController extends Controller
             ];
 
             // تفکیک بر پایهٔ نرخ مالیات ردیف‌ها (مشمول/معاف/سایر نرخ‌ها)
+            // ⚠️ aliasها هرگز نباید واژهٔ رزرو MySQL باشند:
+            // «lines» واژهٔ رزرو است و بدون بک‌تیک روی MySQL 1064 می‌دهد
+            // (روی sqlite محلی pass می‌شد ولی سرور واقعی fail می‌کرد).
             $vatBreakdown = (clone $successQuery)
                 ->join('moadian_yar_plus_invoice_items', 'moadian_yar_plus_invoice_items.moadian_yar_plus_invoice_id', '=', 'moadian_yar_plus_invoices.id')
-                ->selectRaw('moadian_yar_plus_invoice_items.vra, COUNT(*) as lines, COALESCE(SUM(moadian_yar_plus_invoice_items.adis),0) as tadis, COALESCE(SUM(moadian_yar_plus_invoice_items.vam),0) as vam, COALESCE(SUM(moadian_yar_plus_invoice_items.tsstam),0) as tsstam')
+                ->selectRaw('moadian_yar_plus_invoice_items.vra, COUNT(*) as line_count, COALESCE(SUM(moadian_yar_plus_invoice_items.adis),0) as tadis, COALESCE(SUM(moadian_yar_plus_invoice_items.vam),0) as vam, COALESCE(SUM(moadian_yar_plus_invoice_items.tsstam),0) as tsstam')
                 ->groupBy('moadian_yar_plus_invoice_items.vra')
                 ->orderByDesc('moadian_yar_plus_invoice_items.vra')
                 ->get();
