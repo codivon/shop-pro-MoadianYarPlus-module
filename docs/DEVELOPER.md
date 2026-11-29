@@ -198,7 +198,7 @@ accounting_bridge_enabled=0       debug_log_enabled=0             verify_ssl=1
 ### ۸-۱) هارنس گزارش (الگوی موجود)
 
 - فایل هارنس: `/home/z/my-project/_work/moadian-report-test.php` — کرنل را بوت می‌کند، ادمین + ۴ فاکتور نمونه (شامل ins=4) می‌سازد، `ReportController@index/export` را مستقیم صدا می‌زند و Blade واقعی را رندر می‌کند.
-- PHP محلی ثابت: `/tmp/php84` (نسخهٔ 8.4.12 **بدون intl** — عیناً شبیه‌ساز هاست اشتراکی برای تست مسیر فالبک `JalaliDate`).
+- PHP محلی ثابت: `/tmp/php` (باینری استاتیک 8.4.23 از static-php.dev — **بدون intl**، عیناً شبیه‌ساز هاست اشتراکی برای تست مسیر فالبک `JalaliDate`؛ pdo_sqlite/mbstring/openssl/dom/gd/zip دارد). اگر پس از پاک‌شدن /tmp نبود: `curl -sL -o /tmp/php84.tar.gz "https://dl.static-php.dev/static-php-cli/common/php-8.4.23-cli-linux-x86_64.tar.gz" && tar xzf /tmp/php84.tar.gz -C /tmp`
 - همیشه با `env -u DATABASE_URL` اجرا کنید؛ `.env` میزبان تست به sqlite (`database/local-test.sqlite`) اشاره دارد؛ مارکر نصب `storage/installed`؛ `modules_statuses.json` شامل `{"MoadianYarPlus": true}`؛ حلقهٔ مایگریشن با اسکریپت `/tmp/migloop.sh`.
 
 ### ۸-۲) درس حیاتی: هارنس SQLite خطاهای MySQL را نمی‌گیرد
