@@ -174,10 +174,14 @@ accounting_bridge_enabled=0       debug_log_enabled=0             verify_ssl=1
 
 - `GuideController::GUIDE_SLOTS` — ۱۲ اسلات نام‌گذاری‌شده:
   `step1-my-tax-login` , `step1-tax-password` , `step2-karpooshe-login` , `step2-certificate` , `step2-openssl-export` , `step3-fiscal-id` , `step4-package-settings` , `step4-test-connection` , `step5-stuffid-download` , `step5-goods-mapping` , `step6-invoice-send` , `step7-report-tax`
-- **همهٔ ۱۲ اسلات اکنون تصویر دارند** (از نسخهٔ 1.8.1): پکیج تصاویر را همراه خود در `public/img/guide/` ریپو حمل می‌کند؛ استقرار = کپی به میزبان `public/modules/moadianyarplus/img/guide/`. ترکیب تصاویر: اسکرین‌شات‌های واقعی پرتال‌های رسمی (my.tax.gov.ir، پرتال جامع/کارپوشه، مرکز صدور گواهی، سامانهٔ دریافت شناسهٔ کالا) + اسکرین‌شات‌های واقعی صفحات خود پکیج (گرفته‌شده از اجرای واقعی ماژول) + نمای ترمینال دستورهای OpenSSL.
-- `static guideImages()` مسیر `public/modules/moadianyarplus/img/guide/` (داخل میزبان) را اسکن می‌کند و هر فایل `(png|jpg|jpeg|webp|gif)` با نام اسلات را برمی‌گرداند.
-- پارشیال `resources/views/back/partials/guide-shot.blade.php`: **فقط وقتی تصویر موجود باشد رندر می‌شود — بدون تصویر هیچ‌چیز نمایش داده نمی‌شود (بدون قاب placeholder)** (رفتار جدید نسخهٔ 1.8.1). تصویر → `<img>` با `module_asset('MoadianYarPlus', $myShot)`.
-- helper `module_asset()` میزبان (در `bootstrap/helpers.php`): نام پوشه را بین `moadian-yar-plus` (kebab) و `moadianyarplus` (lowercase) از دیسک چک می‌کند — روی این استقرار پوشهٔ موجود `moadianyarplus` است، پس URL نهایی: `/modules/moadianyarplus/<path>`.
+- **همهٔ ۱۲ اسلات تصویر دارند** (از نسخهٔ 1.8.1) و **از نسخهٔ 1.8.2 پکیج کاملاً خودکفاست** — تصویرِ همراه پکیج بدون هیچ دستور اضافه‌ای نمایش داده می‌شود. ترکیب تصاویر: اسکرین‌شات‌های واقعی پرتال‌های رسمی (my.tax.gov.ir، پرتال جامع/کارپوشه، مرکز صدور گواهی، سامانهٔ دریافت شناسهٔ کالا) + اسکرین‌شات‌های واقعی صفحات خود پکیج (گرفته‌شده از اجرای واقعی ماژول) + نمای ترمینال دستورهای OpenSSL.
+- **زنجیرهٔ خودکفایی (رفع باگ «تصویر هست ولی نمایش داده نمی‌شود» در 1.8.2)** — کلاس `app/Support/GuideImagePublisher.php`:
+  1. `publishShipped()` — در بوت پروایدر و همچنین بارگذاری صفحهٔ راهنما، هر تصویرِ همراه پکیج (`Modules/MoadianYarPlus/public/img/guide/`) که در پوشهٔ عمومی میزبان نیست کپی می‌شود به `public/modules/moadianyarplus/img/guide/` — فقط فایل مفقود؛ **تصویر جایگزین‌شدهٔ کاربر هرگز بازنویسی نمی‌شود**؛ خطا (public فقط‌خواندنی) بی‌صدا رد می‌شود.
+  2. `scan()` — اسکن چندمحلی با اولویت: دو واریانت پوشهٔ عمومی میزبان (`moadianyarplus` سپس `moadian-yar-plus`) و در نهایت پوشهٔ خود پکیج (پشتیبان). خروجی: «نام اسلات ⇒ `{file, url, source}`» — URL آمادهٔ نمایش.
+  3. **روت پشتیبان** `GET guide-image/{slot}` → `GuideController@image` (`admin.moadian.guide-image`): تصویر را مستقیم از پوشهٔ پکیج سرو می‌کند؛ برای هاست‌هایی که public فقط‌خواندنی است. گارد نام اسلات با رجکس `[a-z0-9\-]+` + فیلتر پسوند.
+- جایگزینی تصویر توسط کاربر: فایل واقعی را با همان نام اسلات در `public/modules/moadianyarplus/img/guide/` بگذارید — اسکن میزبانی، نسخهٔ میزبان را بر می‌گرداند (اولویت با کاربر).
+- پارشیال `resources/views/back/partials/guide-shot.blade.php`: **فقط وقتی تصویر موجود باشد رندر می‌شود — بدون تصویر هیچ‌چیز نمایش داده نمی‌شود (بدون قاب placeholder)**. تصویر → `<img src="{{ $myShot['url'] }}">`.
+- helper `module_asset()` میزبان (در `bootstrap/helpers.php`): نام پوشه را بین `moadian-yar-plus` (kebab) و `moadianyarplus` (lowercase) از دیسک چک می‌کند — URLهای تصاویر راهنما مستقیماً از خروجی `scan()` می‌آیند (بدون اتکا به حدس helper).
 - تصویر شاخص پکیج: `docs/assets/featured.png` در ریپو + نسخهٔ سروِشده در `public/modules/moadianyarplus/img/featured.png`.
 - صفحهٔ معرفی آمادهٔ CKEditor: `docs/landing.html` (بند ۱۱).
 

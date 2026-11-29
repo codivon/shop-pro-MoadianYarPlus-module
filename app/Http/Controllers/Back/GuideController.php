@@ -5,15 +5,16 @@ namespace Modules\MoadianYarPlus\Http\Controllers\Back;
 use App\Http\Controllers\Controller;
 use Modules\MoadianYarPlus\Services\AiAssistantService;
 use Modules\MoadianYarPlus\Services\ErrorCatalog;
+use Modules\MoadianYarPlus\Support\GuideImagePublisher;
 
 /**
  * صفحهٔ راهنما و آموزش پکیج مودیان‌یار پلاس.
  *
- * اسکرین‌شات‌های گام‌ها اختیاری‌اند: هر فایل تصویری که در مسیر انتشار
- * public/modules/moadianyarplus/img/guide/<نام‌اسلات>.(png|jpg|jpeg|webp)
- * قرار بگیرد، به‌صورت خودکار در گام متناظر نمایش داده می‌شود؛ اگر نبود،
- * یک قاب راهنمای تمیز نشان داده می‌شود که نام فایل مورد انتظار را می‌گوید
- * (بدون هیچ خطا/لاگی — اسکرین‌شات‌ها بخشی از کیفیت راهنما هستند نه الزام اجرا).
+ * اسکرین‌شات‌های گام‌ها: تصاویر همراه پکیج (public/img/guide) هنگام بوت و
+ * بارگذاری صفحه به‌صورت خودکار به پوشهٔ عمومی میزبان منتشر می‌شوند و تصویری
+ * که کاربر با نام اسلات در public/modules/moadianyarplus/img/guide/ بگذارد
+ * (png|jpg|jpeg|webp|gif) همیشه اولویت دارد؛ فقط اسلاتِ «دارای تصویر»
+ * رندر می‌شود و اسلات خالی هیچ‌چیز نشان نمی‌دهد.
  */
 class GuideController extends Controller
 {
@@ -35,43 +36,29 @@ class GuideController extends Controller
 
     public function index()
     {
+        // انتشار خودکار تصاویر همراه پکیج به پوشهٔ عمومی میزبان (فقط فایل مفقود)
+        GuideImagePublisher::publishShipped();
+
         return view('moadianyarplus::back.guide.index', [
             'errorCatalog' => ErrorCatalog::all(),
             'aiAvailable'  => AiAssistantService::available(),
-            'guideImages'  => self::guideImages(),
+            'guideImages'  => GuideImagePublisher::scan(),
             'guideSlots'   => self::GUIDE_SLOTS,
         ]);
     }
 
     /**
-     * اسکرین‌شات‌های موجود گام‌ها — «نام اسلات ⇒ مسیر نسبی زیر پوشهٔ asset ماژول».
-     *
-     * @return array<string, string>
+     * سرو تصویر راهنما از پوشهٔ خود پکیج — پشتیبان هاست‌هایی که پوشهٔ
+     * public آن‌ها قابل نوشتن نیست (انتشار خودکار ناموفق می‌ماند).
      */
-    public static function guideImages(): array
+    public function image(string $slot)
     {
-        $dir = public_path('modules/moadianyarplus/img/guide');
-        $map = [];
+        $file = GuideImagePublisher::moduleFileFor($slot);
 
-        if (! is_dir($dir)) {
-            return $map;
-        }
+        abort_unless($file !== null, 404);
 
-        $files = glob($dir.'/*') ?: [];
-
-        foreach ($files as $file) {
-            $ext = strtolower(pathinfo($file, PATHINFO_EXTENSION));
-
-            if (! in_array($ext, ['png', 'jpg', 'jpeg', 'webp', 'gif'], true)) {
-                continue;
-            }
-
-            $name = basename($file, '.'.$ext);
-            $map[$name] = 'img/guide/'.basename($file);
-        }
-
-        ksort($map);
-
-        return $map;
+        return response()->file($file['abs'], [
+            'Cache-Control' => 'public, max-age=86400',
+        ]);
     }
 }

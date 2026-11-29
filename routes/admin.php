@@ -192,4 +192,11 @@ Route::prefix('admin/' . admin_route_prefix() . '/moadian-yar-plus')
         Route::get('guide', [GuideController::class, 'index'])
             ->middleware(['can:moadian-yar-plus'])
             ->name('guide');
+
+        // سرو تصویر راهنما از پوشهٔ خود پکیج — پشتیبان وقتی انتشار به پوشهٔ
+        // عمومی میزبان ممکن نیست (public فقط‌خواندنی). گارد مسیر در کنترلر.
+        Route::get('guide-image/{slot}', [GuideController::class, 'image'])
+            ->middleware(['can:moadian-yar-plus'])
+            ->where('slot', '[a-z0-9\-]+')
+            ->name('guide-image');
     });

@@ -19,6 +19,7 @@ use Modules\MoadianYarPlus\Services\InvoiceService;
 use Modules\MoadianYarPlus\Services\InvoiceValidator;
 use Modules\MoadianYarPlus\Services\GoodsMapperService;
 use Modules\MoadianYarPlus\Services\AiAssistantService;
+use Modules\MoadianYarPlus\Support\GuideImagePublisher;
 use App\Services\ModuleMenuRegistry;
 
 /**
@@ -80,6 +81,14 @@ class MoadianYarPlusServiceProvider extends ServiceProvider
 
         $this->registerConfig();
         $this->registerViews();
+
+        // انتشار خودکار تصاویر اسکرین‌شات راهنما (فقط فایل مفقود — ارزان و
+        // idempotent). خطا بی‌صدا: روت پشتیبان admin.moadian.guide-image جبران می‌کند.
+        try {
+            GuideImagePublisher::publishShipped();
+        } catch (\Throwable $e) {
+            // پوشهٔ public میزبان قابل نوشتن نیست — اسکن چندمحلی جبران می‌کند
+        }
 
         // کرون استعلام + صف ارسال — ثبت داخل خود پکیج (الگوی Accounting).
         // کامند هر ۱۰ دقیقه فراخوانی می‌شود ولی فاصلهٔ واقعی با کلید
